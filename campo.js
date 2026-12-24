@@ -7,72 +7,68 @@ const Campo = (() => {
   const rnd = () => (semente = (semente * 16807) % 2147483647) / 2147483647;
   const nova = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 
-  const PELES = ['#f0b98d', '#c98253', '#8d5230', '#5f3520'], CABELOS = ['#1d120d', '#3b2114', '#1d120d', '#c9952f'];
-  const ROUPA = {
-    A: TIMES['Poeirão'], B: TIMES['Baixada'], J: ['#17151a', '#17151a', '#3f3a44'],
-    G: ['#ef6fb0', '#17151a', '#b23d7c'], L: ['#17151a', '#17151a', '#3f3a44'], P: ['#f7f4ea', '#6a4a34', '#cdbf9f'],
-    T: ['#d9281e', '#3b3b46', '#8f150e'], M: ['#ff8a2b', '#1b3f9c', '#c9601a']
-  };
-  let cache = {};
-  const times = (a, b) => { ROUPA.A = TIMES[a]; ROUPA.B = TIMES[b]; cache = {}; };
-  function boneco(time, pose, q, dir, tipo) {
-    const ch = [time, pose, q, dir, tipo].join();
-    if (cache[ch]) return cache[ch];
-    const c = nova(36, 40), g = c.getContext('2d');
-    if (time === 'C') cao(g, q);
-    else if (time === 'K') kombi(g);
-    else {
-      const [cam, cal, som] = ROUPA[time], pele = PELES[tipo % 4], cab = CABELOS[(tipo * 3) % 4];
-      const r = (cor, x, y, w, h) => { g.fillStyle = cor; g.fillRect(x, y, w, h); };
-      const cx = 18, gordo = time === 'P' || time === 'T' ? 1 : 0;
-      const pernas = (e, d) => {
-        r(pele, cx - 4 + e, 28, 3, 5); r(pele, cx + 1 + d, 28, 3, 5);
-        r(cam, cx - 4 + e, 31, 3, 2); r(cam, cx + 1 + d, 31, 3, 2);
-        r('#1a1210', cx - 4 + e, 33, 4, 2); r('#1a1210', cx + 1 + d, 33, 4, 2);
-      };
-      if (pose === 'carrinho') {
-        r(pele, 20, 31, 9, 3); r('#1a1210', 28, 30, 3, 4); r(cal, 15, 29, 6, 5); r(cam, 9, 25, 8, 8); r(som, 9, 31, 8, 2);
-        r(pele, 6, 19, 7, 7); r(cab, 5, 17, 8, 3); r(pele, 5, 28, 4, 3);
-      } else {
-        const p = pose === 'corre' || pose === 'puxa' ? [[-2, 2], [0, 0], [2, -2], [0, 0]][q] : [0, 0];
-        pernas(p[0], p[1]);
-        r(cal, cx - 5 - gordo, 24, 10 + gordo * 2, 5);
-        r(cam, cx - 5 - gordo, 15, 10 + gordo * 2, 10); r(som, cx - 5 - gordo, 15, 2, 10);
-        if (time === 'A') r(ROUPA.A[3], cx - 1, 15, 3, 10);
-        if (time === 'B') r(ROUPA.B[3], cx - 5, 19, 10, 2);
-        if (time === 'J') { r('#ffcd2b', cx + 1, 17, 2, 3); r('#f7f4ea', cx - 1, 15, 2, 2); }
-        const b = (x, y, w, h) => r(pele, x, y, w, h);
-        if (pose === 'bracos') { r(cam, cx - 8, 13, 3, 4); r(cam, cx + 5, 13, 3, 4); b(cx - 8, 7, 3, 6); b(cx + 5, 7, 3, 6); }
-        else if (pose === 'mao') { r(cam, cx - 8, 15, 3, 3); b(cx - 15, 14, 7, 3); r(cam, cx + 5, 15, 3, 3); b(cx + 8, 14, 7, 3); }
-        else if (pose === 'puxa') { r(cam, cx + 5, 16, 3, 3); b(cx + 8, 16, 8, 3); r(cam, cx - 7, 16, 2, 4); b(cx - 7, 20, 2, 4); }
-        else { const m = pose === 'corre' ? p[0] : 0; r(cam, cx - 7 - gordo, 15, 2, 5); r(cam, cx + 5 + gordo, 15, 2, 5); b(cx - 7 - gordo + (m > 0 ? 1 : 0), 20, 2, 4 - Math.abs(m)); b(cx + 5 + gordo, 20, 2, 4 - Math.abs(m)); }
-        if (time === 'L') { r('#f7f4ea', cx + 7, 20, 1, 10); r('#ff7a2b', cx + 8, 25, 6, 5); }
-        r(pele, cx - 4, 6, 8, 9); r(cab, cx - 5, 4, 10, 3); r(cab, cx - 5, 6, 2, 5);
-        r('#1a1210', cx, 9, 1, 2); r('#1a1210', cx + 3, 9, 1, 2);
-        if (time === 'P') { r('#e8d9ae', cx - 7, 4, 14, 2); r('#e8d9ae', cx - 4, 1, 8, 3); r('#8b5a2b', cx + 8, 22, 9, 9); r('#ffcd2b', cx + 10, 20, 5, 3); }
-        if (time === 'T') { r('#1a1210', cx - 1, 12, 5, 1); r('#f7f4ea', cx - 5, 3, 10, 2); }
-        if (tipo % 5 === 3 && time !== 'P') r('#1a1210', cx - 1, 13, 5, 2);
+  /* ---- bonecos: recortes do atlas (sprites.js), recoloridos por time e tom de pele ---- */
+  const CORES = {}; let cache = {}, atlas = null, escalaCache = 0;
+  const pronto = new Promise(ok => { const im = new Image(); im.onload = () => { atlas = im; cache = {}; ok(); }; im.onerror = ok; im.src = ATLAS_IMG; });
+  const times = (a, b) => { CORES.A = TIMES[a]; CORES.B = TIMES[b]; cache = {}; };
+  // unidades do mundo por pixel da folha original
+  const TAM = { M: .112, C: .098, K: .22, P: .132, T: .138, 'o.bola': .062, 'o.murcha': .075, 'o.isopor': .1, 'o.chinelo': .08, 'o.raio': .3, 'o.banco': .19, 'o.pastel': .18, 'o.torre': .3, 'o.caixa': .11, 'o.escanteio': .13, 'o.alambrado': .15, 'o.muro': .17 };
+  const tam = n => TAM[n] || TAM[n[0]] || .142;
+  const VIRADO = new Set(['C.bola', 'C.senta', 'K.para', 'T.mega', 'V.bateria', 'S.corre0']); // desenhados olhando para a esquerda
+  const TONS = [[1, 1, 1], [.84, .78, .74], [.66, .57, .52], [.48, .4, .37]];
+  // cabeça em cada pose do time A (na folha): ali o branco é olho e dente, não uniforme
+  const CABECA = { 'A.para': [0, 0, 2000, 200], 'A.corre0': [0, 0, 2000, 219], 'A.corre1': [0, 0, 2000, 215], 'A.cai': [905, 0, 2000, 310], 'A.carrinho': [0, 0, 1240, 280], 'A.bracos': [0, 0, 2000, 205], 'A.puxa': [0, 0, 2000, 222] };
+  const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const segunda = T => hex(T[1] !== T[0] ? T[1] : T[3]);
+  function pinta(d, nome, tom, modo) {
+    const t = nome[0], [, , w, , , fx, fy] = ATLAS_POS[nome], C = CORES[t], p1 = C && hex(C[0]), p2 = C && segunda(C), cb = CABECA[nome], K = TONS[tom];
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] < 8) continue;
+      const r = d[i], g = d[i + 1], b = d[i + 2], M = Math.max(r, g, b), m = Math.min(r, g, b), v = M / 255, s = M ? (M - m) / M : 0;
+      if (modo) { // surto: vira silhueta, só sobram olhos e dentes
+        const claro = v > .82 && s < .14; if (claro) { d[i] = 255; d[i + 1] = modo === 2 ? 40 : 250; d[i + 2] = modo === 2 ? 26 : 235; } else { const l = v * 34; d[i] = l + 8; d[i + 1] = l * .7 + 4; d[i + 2] = l + 8; }
+        continue;
       }
-      if (pose === 'cai') { const t = nova(36, 40); const h = t.getContext('2d'); h.imageSmoothingEnabled = false; h.translate(2, 40); h.rotate(-Math.PI / 2); h.drawImage(c, 6, -2); g.clearRect(0, 0, 36, 40); g.drawImage(t, 0, 4); }
+      if (v < .2 || !C) continue;
+      let h = 0; const D = M - m; if (D) h = M === r ? ((g - b) / D * 60 + 360) % 360 : M === g ? (b - r) / D * 60 + 120 : (r - g) / D * 60 + 240;
+      const poe = (c, f) => { f = Math.min(1.12, f); d[i] = Math.min(255, c[0] * f); d[i + 1] = Math.min(255, c[1] * f); d[i + 2] = Math.min(255, c[2] * f); };
+      if (t === 'A') {
+        if (h > 200 && h < 240 && s > .5) { poe(p1, v / .74); continue; }
+        if (s < .2 && v > .55) { const n = i / 4, px = fx + (n % w) / ATLAS_ESCALA, py = fy + (n / w | 0) / ATLAS_ESCALA; if (!cb || px < cb[0] || px > cb[2] || py < cb[1] || py > cb[3]) { poe(p2, v / .97); continue; } }
+      } else {
+        if (h > 38 && h < 66 && s > .6) { poe(p1, v / .95); continue; }
+        if (h > 85 && h < 165 && s > .4) { poe(p2, v / .55); continue; }
+      }
+      if (tom && h > 8 && h < 38 && s > .2 && v > .42) { d[i] = r * K[0]; d[i + 1] = g * K[1]; d[i + 2] = b * K[2]; }
     }
-    // contorno escuro de 1 pixel
-    const s = nova(36, 40), k = s.getContext('2d'); k.drawImage(c, 0, 0); k.globalCompositeOperation = 'source-in'; k.fillStyle = '#24130c'; k.fillRect(0, 0, 36, 40);
-    const f = nova(36, 40), o = f.getContext('2d');
-    if (dir < 0) { o.translate(36, 0); o.scale(-1, 1); }
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) o.drawImage(s, dx, dy);
-    o.drawImage(c, 0, 0);
-    return cache[ch] = f;
   }
-  function kombi(g) {
-    const r = (cor, x, y, w, h) => { g.fillStyle = cor; g.fillRect(x, y, w, h); };
-    r('#f7f4ea', 3, 9, 30, 11); r('#2aa5a0', 3, 20, 30, 10); r('#1c7a76', 3, 27, 30, 3); r('#5a88a8', 6, 12, 6, 6); r('#5a88a8', 14, 12, 6, 6); r('#9fd0e6', 24, 12, 8, 7);
-    r('#17151a', 6, 28, 7, 7); r('#17151a', 23, 28, 7, 7); r('#cdbf9f', 8, 30, 3, 3); r('#cdbf9f', 25, 30, 3, 3); r('#8c857c', 12, 3, 9, 6); r('#24130c', 19, 4, 3, 4); r('#ffcd2b', 31, 21, 2, 3);
+  /* devolve {c: canvas no tamanho final, w, h, ax} em unidades do mundo */
+  function figura(nome, k, tom = 0, modo = 0, f = 1) {
+    if (escalaCache !== k && k !== 2) { cache = {}; escalaCache = k; }
+    const ch = nome + tom + modo + f + '@' + k; if (cache[ch]) return cache[ch];
+    const [x, y, w, h, ax] = ATLAS_POS[nome], u = tam(nome) * f / ATLAS_ESCALA;
+    let de = atlas, ox = x, oy = y;
+    if (modo || CORES[nome[0]] && nome[1] === '.') { de = nova(w, h); const g = de.getContext('2d', { willReadFrequently: true }); g.drawImage(atlas, x, y, w, h, 0, 0, w, h); const q = g.getImageData(0, 0, w, h); pinta(q.data, nome, tom, modo); g.putImageData(q, 0, 0); ox = oy = 0; }
+    const c = nova(Math.max(1, Math.round(w * u * k)), Math.max(1, Math.round(h * u * k))), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(de, ox, oy, w, h, 0, 0, c.width, c.height);
+    return cache[ch] = { c, w: w * u, h: h * u, ax: ax * u };
   }
-  function cao(g, q) {
-    const r = (cor, x, y, w, h) => { g.fillStyle = cor; g.fillRect(x, y, w, h); }, m = [[-1, 1], [0, 0], [1, -1], [0, 0]][q];
-    r('#d98a3a', 9, 23, 14, 6); r('#b86d25', 9, 27, 14, 2); r('#d98a3a', 21, 18, 7, 7); r('#f2c48a', 26, 21, 4, 3); r('#1a1210', 29, 21, 2, 2);
-    r('#1a1210', 25, 20, 1, 1); r('#8f5118', 21, 17, 2, 4); r('#d98a3a', 6, 19, 3, 5);
-    for (const [x, d] of [[10, m[0]], [13, m[1]], [18, m[0]], [21, m[1]]]) r('#b86d25', x + d, 29, 2, 5);
+  const existe = n => n in ATLAS_POS;
+  function nomeDe(time, pose, q, tipo) {
+    if (time === 'J' && pose === 'corre') return 'J.corre' + [0, 1, 2, 1][q];
+    if (pose === 'corre') { const n = `${time}.corre${(time === 'C' ? q >> 1 : tipo) % 2}`; return existe(n) ? n : existe(time + '.corre0') ? time + '.corre0' : time + '.para'; }
+    const troca = { mao: 'bracos', puxa: 'corre1', carrinho: 'cai', bracos: 'para', cai: 'para' };
+    for (let p = pose; p; p = troca[p]) if (existe(`${time}.${p}`)) return `${time}.${p}`;
+    return existe(time + '.para') ? time + '.para' : time + '.corre0';
+  }
+  const SEGURA = new Set(['G.mao', 'C.bola', 'M.corre0', 'M.senta']); // sprites que já trazem a bola
+  function carimba(ctx, nome, x, y, k, { dir = 1, tom = 0, modo = 0, f = 1, gira = 0 } = {}) {
+    const s = figura(nome, k, tom, modo, f); if (VIRADO.has(nome)) dir = -dir;
+    ctx.save(); ctx.translate(x, y); if (gira) ctx.rotate(gira); if (dir < 0) ctx.scale(-1, 1); ctx.drawImage(s.c, -s.ax, -s.h, s.w, s.h); ctx.restore(); return s;
+  }
+  const retratos = {};
+  function retrato(nome) { // imagem para o painel, nas cores originais
+    if (!atlas) return ''; if (retratos[nome]) return retratos[nome];
+    const [x, y, w, h] = ATLAS_POS[nome], c = nova(w, h); c.getContext('2d').drawImage(atlas, x, y, w, h, 0, 0, w, h); return retratos[nome] = c.toDataURL();
   }
 
   /* cenário fixo */
@@ -87,9 +83,9 @@ const Campo = (() => {
   function monta(nivel = 0) {
     const K = TEMAS[nivel]; fundo = K.base;
     semente = 7;
-    const c = nova(MW, MH), g = c.getContext('2d');
-    g.fillStyle = K.base; g.fillRect(0, 0, MW, MH);
-    g.setTransform(1, 0, 0, 1, OX, OY);
+    const c = nova(MW * 2, MH * 2), g = c.getContext('2d');
+    g.fillStyle = K.base; g.fillRect(0, 0, MW * 2, MH * 2);
+    g.setTransform(2, 0, 0, 2, OX * 2, OY * 2);
     const quad = (cor, x, y, w, d, z = 0) => { g.fillStyle = cor; g.beginPath(); [[x, y], [x + w, y], [x + w, y + d], [x, y + d]].forEach(([a, b], i) => g[i ? 'lineTo' : 'moveTo'](...iso(a, b, z))); g.fill(); };
     quad(K.fora, -8, -7, 62, 46); quad(K.faixa, -2, -2, 48, 33); quad(K.chao, 0, 0, LARG, ALT);
     for (let i = 0; i < 44; i += 8) quad(K.lista, i, 0, 4, ALT);
@@ -113,7 +109,7 @@ const Campo = (() => {
       };
       face(0, x, y + d, h, w, h, pinta(c1)); face(1, x + w, y + d, h, d, h, pinta(c2));
       quad(topo, x, y, w, d, h);
-      if (i % 2) { const [a, b] = iso(x + w / 2, y + d / 2, h); g.fillStyle = '#1c4f9e'; g.fillRect(a - 8, b - 13, 16, 13); g.fillStyle = '#2f7bd6'; g.fillRect(a - 8, b - 13, 6, 13); g.fillStyle = '#5aa0ea'; g.fillRect(a - 9, b - 16, 18, 3); }
+      if (i % 2) { if (atlas) { const [a, b] = iso(x + w / 2, y + d / 2, h); carimba(g, 'o.caixa', a, b + 6, 2); } }
       else { const [a, b] = iso(x + w / 2, y + d / 2, h); g.fillStyle = '#24130c'; g.fillRect(a - 16, b - 10, 1, 10); g.fillRect(a + 16, b - 6, 1, 10); g.fillRect(a - 16, b - 9, 32, 1); ['#fff6e6', '#ffcd2b', '#d9281e', '#2f6be0'].forEach((k, n) => { g.fillStyle = k; g.fillRect(a - 13 + n * 7, b - 8, 5, 7); }); }
     };
     const T = [['#b8593a', '#94432b', '#8d8a86', 1], ['#57a5a0', '#3f8580', '#a8a49c'], ['#c76b45', '#a35233', '#9c9891', 1], ['#e8b04a', '#c48c2f', '#8d8a86'], ['#a94f33', '#873c25', '#a8a49c', 1], ['#e58aa0', '#c06a80', '#9c9891']];
@@ -125,23 +121,23 @@ const Campo = (() => {
     // faixas pintadas no alambrado
     const F = '"Jersey 10", monospace';
     torcida = [];
-    for (let i = 0; i < 150; i++) { const l = i % 3 === 0; torcida.push({ x: l ? -3.2 - (i % 4) * .8 : i * .33 - 2, y: l ? 29 - i * .19 : -3.4 - (i % 4) * .7, t: 'ABAPBTAB'[i * 7 % 8], k: i * 5 % 7, f: rnd() * 6 }); }
+    for (let i = 0; i < 114; i++) { const l = i % 3 === 0; torcida.push({ x: l ? -3.4 - (i % 4) * 1.1 : i * .43 - 2, y: l ? 29 - i * .25 : -3.6 - (i % 4) * 1, t: 'ABAPBTAB'[i * 7 % 8], k: i * 5 % 7, f: rnd() * 6 }); }
     torcida.sort((a, b) => a.x + a.y - b.x - b.y);
     mundo = c;
     // camada da frente do muro (fica na frente da torcida)
-    const c2 = nova(MW, MH), g2 = c2.getContext('2d'); g2.setTransform(1, 0, 0, 1, OX, OY); troca(g2);
+    const c2 = nova(MW * 2, MH * 2), g2 = c2.getContext('2d'); g2.setTransform(2, 0, 0, 2, OX * 2, OY * 2); troca(g2);
     function troca(n) {
       const f2 = (lado, x, y, z, w, h, fn) => { const [a, b] = iso(x, y, z); n.save(); n.transform(1, lado ? -.5 : .5, 0, 1, a, b); fn(n, w * A, h * A); n.restore(); };
       const M = (lado, txts) => { let p = 0; for (const [t, bg, fg, w] of txts) { f2(lado, lado ? -2.4 : -2.4 + p, lado ? 30 - p : -2.4, 1.6, w - .3, 1.6, (g, L, H) => { g.fillStyle = '#24130c'; g.fillRect(-1, -1, L + 2, H + 2); g.fillStyle = bg; g.fillRect(0, 0, L, H); g.fillStyle = 'rgba(0,0,0,.14)'; g.fillRect(0, H - 4, L, 4); g.fillStyle = fg; g.font = '400 19px ' + F; g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillText(t, L / 2, H / 2, L - 8); }); p += w; } };
       M(0, [[K.muro[0], '#ffcd2b', '#24130c', 12.4], [K.muro[1], '#fff6e6', '#1b3f9c', 9], [K.muro[2], '#d9281e', '#fff6e6', 12.6], [K.muro[3], '#1b3f9c', '#fff6e6', 10.6], [K.muro[4], '#fff6e6', '#d9281e', 4.6]]);
       M(1, [[K.lado[0], '#1b3f9c', '#ffcd2b', 10], [K.lado[1], '#fff6e6', '#24130c', 10.4], [K.lado[2], '#d9281e', '#fff6e6', 7]]);
-      for (const [x, y] of POSTES) { const [a, b] = iso(x, y); n.fillStyle = '#24130c'; n.fillRect(a - 2, b - 92, 5, 94); n.fillStyle = '#8c857c'; n.fillRect(a - 1, b - 91, 2, 92); n.fillStyle = '#24130c'; n.fillRect(a - 10, b - 102, 21, 11); n.fillStyle = '#fff3b8'; n.fillRect(a - 8, b - 100, 7, 7); n.fillRect(a + 2, b - 100, 7, 7); }
+      if (atlas) { for (const [x, y] of POSTES) carimba(n, 'o.torre', ...iso(x, y), 2, { dir: x > 40 ? -1 : 1 }); for (const x of [13, 28]) carimba(n, 'o.banco', ...iso(x, -.6), 2); }
       gol(n, 0, -1.6);
     }
     frente = c2;
   }
   function gol(g, x, prof) {
-    const p = (a, b, z) => iso(a, b, z), y1 = 11, y2 = 17, h = 2.7;
+    const p = (a, b, z) => iso(a, b, z), y1 = 11, y2 = 17, h = 4.1;
     const l = (a, b, cor, w) => { g.strokeStyle = cor; g.lineWidth = w; g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); };
     for (let i = 0; i <= 12; i++) { const y = y1 + i * .5; l(p(x, y, h), p(x + prof, y, 0), 'rgba(255,246,230,.38)', 1); }
     for (let i = 1; i < 6; i++) { const z = h * i / 6, q = x + prof * (1 - i / 6); l(p(q, y1, z), p(q, y2, z), 'rgba(255,246,230,.38)', 1); }
@@ -149,36 +145,39 @@ const Campo = (() => {
   }
 
   /* cena = {atores:[{x,y,time,pose,dir,tipo,q}], bola:{x,y,z}, cam:[sx,sy], noite, apagao, surto, t, mira} */
+  const ENFEITES = [{ img: 'o.escanteio', x: 0, y: 0 }, { img: 'o.escanteio', x: 44, y: 0 }, { img: 'o.escanteio', x: 0, y: 28 }, { img: 'o.escanteio', x: 44, y: 28 }, { img: 'o.pastel', x: 15, y: 32.5 }, { img: 'o.muro', x: 21, y: 38 }, { img: 'o.alambrado', x: 5, y: 33 }];
   const escuro = nova(4, 4);
-  function desenha(ctx, W, H, c) {
-    if (!mundo) return;
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
-    const cx = Math.round(W / 2 - c.cam[0]), cy = Math.round(H / 2 - c.cam[1]);
+  function desenha(ctx, W, H, c, k = 1) { // k = pixels da tela por unidade do mundo
+    if (!mundo || !atlas) return;
+    ctx.setTransform(k, 0, 0, k, 0, 0); ctx.imageSmoothingEnabled = false;
+    const cx = Math.round((W / 2 - c.cam[0]) * k) / k, cy = Math.round((H / 2 - c.cam[1]) * k) / k;
     ctx.fillStyle = fundo; ctx.fillRect(0, 0, W, H);
-    ctx.drawImage(mundo, cx - OX, cy - OY);
-    const fig = (s, x, y) => ctx.drawImage(s, Math.round(cx + x) - 18, Math.round(cy + y) - 34);
+    ctx.drawImage(mundo, cx - OX, cy - OY, MW, MH); ctx.imageSmoothingEnabled = true;
     for (const p of torcida) {
       const [x, y] = iso(p.x, p.y, .9), pula = c.surto > .6 ? 0 : Math.max(0, Math.sin(c.t * 5 + p.f)) * (c.festa ? 5 : 1.6);
       if (x + cx < -20 || x + cx > W + 20) continue;
-      fig(boneco(p.t, c.festa && p.k % 2 ? 'bracos' : 'para', 0, p.y < 0 ? 1 : -1, p.k), x, y - pula);
-      if (c.surto > .35) { ctx.fillStyle = '#ff2a1a'; ctx.fillRect(Math.round(cx + x), Math.round(cy + y - pula) - 25, 2, 2); ctx.fillRect(Math.round(cx + x) + 3, Math.round(cy + y - pula) - 25, 2, 2); }
+      const gente = p.t === 'P' ? (p.k % 2 ? 'M.para' : 'P.para') : p.t === 'T' ? 'V.festa' : `${p.t}.${c.festa && p.k % 2 ? 'bracos' : 'para'}`;
+      carimba(ctx, existe(gente) ? gente : 'V.pastel', cx + x, cy + y - pula + 4, k, { dir: p.y < 0 ? 1 : -1, tom: p.k % 4, modo: c.surto > .35 ? 2 : 0, f: .84 });
     }
-    ctx.drawImage(frente, cx - OX, cy - OY);
+    ctx.imageSmoothingEnabled = false; ctx.drawImage(frente, cx - OX, cy - OY, MW, MH); ctx.imageSmoothingEnabled = true;
     if (c.mira) { // linha de visão
       const [a, b] = iso(...c.mira.de), [d, e] = iso(...c.mira.para); ctx.fillStyle = ['#ff6a55', '#ffcd2b', '#9df08a'][c.mira.q];
       const n = Math.hypot(d - a, e - b) / 7; for (let i = 1; i < n; i++) { const f = (i + (c.t * 3 % 1)) / n; if (f < 1) ctx.fillRect(Math.round(cx + a + (d - a) * f), Math.round(cy + b + (e - b) * f), 3, 2); }
     }
-    const bz = c.bola, bola = { bola: 1, x: bz.x, y: bz.y };
-    for (const a of [...c.atores, bola].sort((p, q) => p.x + p.y - q.x - q.y)) {
-      const [x, y] = iso(a.x, a.y);
-      ctx.fillStyle = 'rgba(50,16,6,.38)';
-      if (a.bola) { ctx.fillRect(Math.round(cx + x) - 3, Math.round(cy + y) - 1, 6, 3); const by = Math.round(cy + y - (bz.z || 0) * A) - 7, bx = Math.round(cx + x) - 3; ctx.fillStyle = '#24130c'; ctx.fillRect(bx - 1, by + 1, 9, 5); ctx.fillRect(bx + 1, by - 1, 5, 9); ctx.fillStyle = '#fff'; ctx.fillRect(bx, by + 1, 7, 5); ctx.fillRect(bx + 1, by, 5, 7); ctx.fillStyle = '#24130c'; ctx.fillRect(bx + 3, by + 2, 2, 2); continue; }
-      ctx.beginPath(); ctx.ellipse(cx + x + 2, cy + y, a.pose === 'cai' ? 14 : 9, 4, 0, 0, 7); ctx.fill();
-      if (a.juiz) { ctx.strokeStyle = '#fff6e6'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(cx + x, cy + y, 11, 6, 0, 0, 7); ctx.stroke(); }
-      fig(boneco(a.time, a.pose, a.q, a.dir, a.tipo), x, y);
-      if (c.surto > .6 && !a.juiz) { ctx.fillStyle = '#0b0505'; ctx.fillRect(Math.round(cx + x) - 4, Math.round(cy + y) - 27, 8, 7); }
-      if (a.poeira) { ctx.fillStyle = 'rgba(232,170,120,.75)'; for (let i = 0; i < 7; i++) ctx.fillRect(Math.round(cx + x + Math.sin(i * 2.4) * (6 + a.poeira * 16)), Math.round(cy + y - (i % 3) * 4 * a.poeira - 2), 4, 3); }
-      if (a.nome) { ctx.font = '400 15px "Jersey 10", monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; const w = ctx.measureText(a.nome).width; ctx.fillStyle = '#24130c'; ctx.fillRect(Math.round(cx + x - w / 2) - 3, Math.round(cy + y) - 50, Math.round(w) + 6, 13); ctx.fillStyle = a.juiz ? '#ffcd2b' : '#fff6e6'; ctx.fillText(a.nome, Math.round(cx + x), Math.round(cy + y) - 40); }
+    const bz = c.bola, bola = { bola: 1, x: bz.x, y: bz.y }, naMao = c.atores.some(a => SEGURA.has(nomeDe(a.time, a.pose, a.q, a.tipo)) && Math.hypot(a.x - bz.x, a.y - bz.y) < 2);
+    const coisas = [...ENFEITES, ...(c.objetos || [])].map(o => ({ ...o, coisa: 1 }));
+    for (const a of [...c.atores, ...coisas, ...(naMao ? [] : [bola])].sort((p, q) => p.x + p.y - q.x - q.y)) {
+      const [x, y] = iso(a.x, a.y), X = cx + x, Y = cy + y;
+      if (X < -140 || X > W + 140 || Y < -60 || Y > H + 160) continue;
+      if (a.coisa) { carimba(ctx, a.img, X, Y - (a.z || 0) * A, k, { dir: a.dir || 1 }); continue; }
+      ctx.fillStyle = 'rgba(40,14,6,.34)';
+      if (a.bola) { ctx.beginPath(); ctx.ellipse(X, Y, 5, 2.4, 0, 0, 7); ctx.fill(); carimba(ctx, c.murcha ? 'o.murcha' : 'o.bola', X, Y - (bz.z || 0) * A * 1.4 + 1, k); continue; }
+      const nome = nomeDe(a.time, a.pose, a.q, a.tipo), corre = nome.includes('corre') && a.pose === 'corre', larg = ATLAS_POS[nome][2] / ATLAS_ESCALA * tam(nome);
+      ctx.beginPath(); ctx.ellipse(X, Y - 1, Math.min(larg * .42, 26), a.time === 'K' ? 9 : 5, 0, 0, 7); ctx.fill();
+      if (a.juiz) { ctx.strokeStyle = '#fff6e6'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.ellipse(X, Y - 1, 16, 8, 0, 0, 7); ctx.stroke(); }
+      const s = carimba(ctx, nome, X, Y - (corre ? [0, 3, 0, 2][a.q] : 0), k, { dir: a.dir, tom: a.tipo % 4, modo: c.surto > .6 && !a.juiz && 'ABG'.includes(a.time) ? 1 : 0, gira: corre && a.time !== 'K' ? [.05, 0, -.05, 0][a.q] : 0 });
+      if (a.poeira) { ctx.fillStyle = 'rgba(232,190,150,.75)'; for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.arc(X + Math.sin(i * 2.4) * (8 + a.poeira * 20), Y - (i % 3) * 5 * a.poeira - 2, 2 + i % 3, 0, 7); ctx.fill(); } }
+      if (a.nome) { ctx.font = '400 13px "Jersey 10", monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const w = ctx.measureText(a.nome).width, ty = Y - Math.min(s.h, 66) - 8; ctx.fillStyle = '#24130c'; ctx.fillRect(X - w / 2 - 3, ty - 6, w + 6, 12); ctx.fillStyle = a.juiz ? '#ffcd2b' : '#fff6e6'; ctx.fillText(a.nome, X, ty + .5); }
     }
     ctx.save(); ctx.translate(cx, cy); gol(ctx, LARG, 1.6); ctx.restore();
     // hora do dia
@@ -198,5 +197,5 @@ const Campo = (() => {
       if (c.surto > .55 && Math.floor(c.t / 2.6) % 2) { const s = ['eles sabem onde você mora', 'foi pênalti', 'ladrão', 'olha pra gente', 'o cachorro viu tudo'], i = Math.floor(c.t / 5.2); ctx.font = '400 21px "Jersey 10", monospace'; ctx.textAlign = 'center'; ctx.fillStyle = `rgba(255,120,100,${.5 + p * .4})`; ctx.fillText(s[i % 5], W * (.35 + (i * 37 % 30) / 100), H * (.3 + (i * 23 % 40) / 100)); }
     }
   }
-  return { LARG, ALT, iso, inv, monta, times, desenha };
+  return { LARG, ALT, iso, inv, monta, times, desenha, pronto, retrato };
 })();

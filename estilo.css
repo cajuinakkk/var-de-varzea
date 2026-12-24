@@ -5,7 +5,7 @@ body{background:var(--azul);color:var(--cal);font:500 16px/1.45 Barlow,'Segoe UI
 [hidden]{display:none!important}
 #app{height:100%;display:grid;grid-template-columns:minmax(0,1fr) 400px}
 #campo{position:relative;overflow:hidden;background:#7c3a20}
-#tela{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;touch-action:none;cursor:crosshair;display:block}
+#tela{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;display:block}
 #logo{position:absolute;left:5%;bottom:6%;margin:0;font:400 clamp(76px,13vw,180px)/.68 var(--px);color:var(--amarelo);text-shadow:4px 4px 0 var(--tinta);pointer-events:none}
 #placar{position:absolute;top:12px;left:12px;display:flex;align-items:stretch;font:400 22px/1 var(--px);border:3px solid var(--tinta);background:var(--tinta);pointer-events:none}
 #placar>*{padding:8px 10px}
@@ -20,7 +20,12 @@ body{background:var(--azul);color:var(--cal);font:500 16px/1.45 Barlow,'Segoe UI
 /* mesa: parede de boteco, metade azul, rodapé escuro */
 #mesa{display:flex;flex-direction:column;background:var(--azul);border-left:6px solid var(--tinta);overflow-y:auto}
 #barras{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;padding:14px 16px;background:var(--azul2);position:sticky;top:0;z-index:2}
-#barras div{font-size:14px;line-height:1.2}
+#barras div{font-size:14px;line-height:1.2;position:relative;padding-left:42px;min-height:34px}
+#barras .ico{position:absolute;left:0;top:0;width:34px;height:34px}
+.ico{width:44px;height:44px;object-fit:contain;flex:none}
+.gente{display:flex;align-items:flex-end;gap:14px;margin:0 0 12px}.gente h2{margin:0 0 6px!important}.gente p{margin:0!important}
+.foto{height:112px;max-width:45%;object-fit:contain;flex:none}
+#heroi{position:absolute;right:4%;bottom:5%;height:64%;max-width:44%;object-fit:contain;object-position:bottom right;pointer-events:none}
 #barras span{display:flex;justify-content:space-between}
 #barras i{display:block;height:10px;margin-top:4px;background:#0a1a48}
 #barras i::before{content:'';display:block;height:100%;width:var(--v);background:var(--cal);transition:width .5s}
@@ -51,7 +56,7 @@ button.fuga{background:#0b0505;color:#ff8a78;border-color:#5c1410}
 .deltas li{padding:4px 9px;background:var(--azul2);font-weight:700;font-size:15px}
 .deltas .m{background:#a81d15}.deltas .p{background:#fff;color:var(--tinta)}
 .celular{width:min(100%,300px);margin:0 auto 14px;padding:12px 12px 26px;background:#161214;border-radius:18px;box-shadow:inset 0 0 0 3px #4b4246,5px 5px 0 var(--azul2);position:relative}
-.celular canvas{width:100%;aspect-ratio:4/3;display:block;image-rendering:pixelated}
+.celular canvas{width:100%;aspect-ratio:4/3;display:block}
 .celular span{position:absolute;right:20px;top:17px;font:400 18px/1 var(--px);color:#fff;background:var(--verm);padding:4px 6px}
 .passo{display:grid;grid-template-columns:64px 1fr 64px;gap:10px;align-items:center;margin:0 0 14px}
 .passo button{min-height:64px;font:400 40px/1 var(--px);background:var(--cal);color:var(--tinta);border:3px solid var(--tinta);cursor:pointer}
@@ -70,7 +75,7 @@ label.chk input{width:22px;height:22px;accent-color:var(--amarelo)}
 .grana b{font:400 34px/1 var(--px);color:var(--amarelo)}
 .conta{list-style:none;margin:0;padding:0}.conta li{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px solid #d9c6a6}
 .conta li:last-child{border:0;font-weight:700}
-button.item{justify-content:space-between}button.item span span{display:block;font-weight:500;font-size:15px}
+button.item>span{flex:1}button.item span span{display:block;font-weight:500;font-size:15px}
 button.item b{white-space:nowrap;font:400 24px/1 var(--px)}
 .tremor{animation:tremor .35s}
 @keyframes tremor{25%{transform:translate(-5px,3px)}50%{transform:translate(5px,-3px)}75%{transform:translate(-3px,-2px)}}
@@ -81,7 +86,10 @@ button.item b{white-space:nowrap;font:400 24px/1 var(--px)}
   #app.rolando{grid-template-rows:72% minmax(0,1fr)}
   #mesa{border-left:0;border-top:6px solid var(--tinta)}
   #barras{grid-template-columns:repeat(4,1fr);gap:8px;padding:8px 12px}
-  #barras div{font-size:13px}
+  #barras div{font-size:13px;padding-left:0;padding-top:28px}
+  #barras .ico{width:26px;height:26px}
+  #heroi{height:70%;bottom:17%;right:2%}#logo{font-size:64px}
+  .foto{height:92px}
   #painel{padding-top:14px}
   #painel h2{font-size:32px}
   #placar{font-size:19px;top:8px;left:8px}#placar>*{padding:7px 7px}

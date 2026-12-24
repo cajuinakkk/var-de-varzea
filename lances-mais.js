@@ -167,10 +167,10 @@ const MAIS = [
   chamada: 'Bola para fora. O gandula tem nove anos, um primo no Poeirão e um senso de justiça muito particular.',
   dur: 3.6, T: 3.6, ref: [24, 20], evento: 1, parada: 1, som: 'vaia',
   atores: [
-    { id: 'gandula', time: 'M', k: [[0, 26, 28.6], [3.6, 30, 29, 'corre']] },
+    { id: 'gandula', time: 'M', k: [[0, 26, 28.6], [3, 30, 29, 'senta'], [3.6, 30, 29, 'senta']] },
     { id: 'ala', time: 'B', k: [[0, 24, 22], [3.6, 27, 26, 'bracos']] }, { id: 'x1', time: 'B', k: [[0, 30, 18], [3.6, 30, 24.6]] }
   ],
-  bola: [[0, 26.6, 28.6], [3.6, 30.6, 29]],
+  bola: [[0, 26, 28.6], [3, 30, 29], [3.6, 30, 29]],
   fala: 'O gandula sentou em cima da bola. Diz que ela "está cansada". O Baixada quer cobrar o lateral há um minuto e meio.',
   verdade: 'Usa outra bola, afasta o gandula e desconta o tempo perdido no acréscimo. Paralisação: 1 minuto.',
   opcoes: [
@@ -227,6 +227,7 @@ const MAIS = [
     { id: 'valdir', time: 'T', k: [[0, 26, 29, 'bracos']] }
   ],
   bola: [[0, 22, 14]],
+  objetos: [{ img: 'o.raio', x: 17, y: 15, de: 2.6 }],
   fala: 'Um raio caiu atrás do gol. O poste três está cantando. Seu Valdir grita que "raio não cai duas vezes" e ergue a bandeira de escanteio.',
   verdade: 'Raio por perto: para o jogo e tira todo mundo do campo até passar. Paralisação: 5 minutos.',
   opcoes: [
@@ -245,6 +246,7 @@ const MAIS = [
     { id: 'x1', time: 'B', k: [[0, 26, 8], [3.6, 24, 5]] }, { id: 'x2', time: 'A', k: [[0, 12, 10], [3.6, 15, 6]] }
   ],
   bola: [[0, 15, 4], [3.4, 18.6, 2.2]],
+  objetos: [{ img: 'o.chinelo', x: 19.4, y: 2.4, z: .6, de: 3 }],
   fala: 'Um chinelo acertou o Biluga na cobrança do lateral. Pé esquerdo, número 41. Um senhor pede da grade se dá para devolver.',
   verdade: 'Objeto que acerta jogador: o árbitro decide pela gravidade. Aqui, para o jogo, avisa os responsáveis pela segurança e relata na súmula. Paralisação: 1 minuto.',
   opcoes: [
@@ -264,6 +266,7 @@ const MAIS = [
     { id: 'x1', time: 'B', k: [[0, 32, 9], [4, 38, 11]] }
   ],
   bola: [[0, 26.8, 11], [2.6, 35.8, 13], [3.1, 40, 13.6, 1.6], [3.6, 41.4, 13.4, 0], [4, 43, 13.2, 0]],
+  murcha: 3.1,
   fala: 'Juninho chutou e a bola estourou no ar. A capa entrou voando no gol, devagar, como uma pizza. A câmara ficou.',
   verdade: 'Bola estourou em jogo: para, troca a bola e recomeça com bola ao chão, para o goleiro, porque estourou na área dele. Paralisação: 1 minuto.',
   opcoes: [

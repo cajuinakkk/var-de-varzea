@@ -35,32 +35,32 @@ const LOJA = [
 ];
 /* ef = [reputação, autoridade, integridade, saúde mental], din = reais */
 const RECADOS = [
-  { de: 'Mãe', texto: 'Filho, o remédio da pressão subiu de novo. São oitenta reais. Vi você no jornal do bairro, estava magro.', opcoes: [
+  { img: 'i.cafe', de: 'Mãe', texto: 'Filho, o remédio da pressão subiu de novo. São oitenta reais. Vi você no jornal do bairro, estava magro.', opcoes: [
     { rot: 'Mandar os R$ 80', din: -80, ef: [0, 0, 2, 12], resp: '"Deus te abençoe. Aquele pênalti não foi, viu?"' },
     { rot: 'Dizer que este mês não dá', ef: [0, 0, 0, -10], resp: '"Tudo bem, filho." O ponto final pesa uns quarenta quilos.' }] },
-  { de: 'Presidente do clube', texto: 'Professor, apareceu um envelope com o seu nome. Quatrocentos reais. Não precisa fazer nada. Só lembrar de mim.', opcoes: [
+  { img: 'P.para', de: 'Presidente do clube', texto: 'Professor, apareceu um envelope com o seu nome. Quatrocentos reais. Não precisa fazer nada. Só lembrar de mim.', opcoes: [
     { rot: 'Ficar com o envelope', din: 400, ef: [0, -4, -24, -4], resp: 'Você conta o dinheiro duas vezes. Na segunda, a luz da rua pisca.' },
     { rot: 'Devolver', ef: [2, 2, 7, -2], resp: '"Que envelope?", ele responde, e manda uma foto da sua porta.' },
     { rot: 'Entregar para a liga', ef: [6, 0, 12, -10], resp: 'A liga agradece e pergunta se havia quatrocentos mesmo. Agora há duzentos.' }] },
-  { de: 'Rádio Várzea FM', texto: 'Queremos você ao vivo no "Apito Amigo". O assunto é livre, mas é sobre os seus erros.', opcoes: [
+  { img: 'T.mega', de: 'Rádio Várzea FM', texto: 'Queremos você ao vivo no "Apito Amigo". O assunto é livre, mas é sobre os seus erros.', opcoes: [
     { rot: 'Assumir os erros com humildade', ef: [6, -3, 2, -5], resp: 'Audiência recorde. Sua tia liga para o programa e discorda de você.' },
     { rot: 'Culpar o VAR', ef: [2, 3, -5, 2], resp: 'O Cleitinho ouviu. Ele não disse nada, só visualizou.' },
     { rot: 'Não ir', ef: [-3, 0, 0, 5], resp: 'Entrevistam sua cadeira vazia. Ela vai bem.' }] },
-  { de: 'Número desconhecido', texto: '(áudio de 0:43) Respiração. Ao fundo, um apito. No fim, alguém diz o seu nome completo e o número do seu ônibus.', opcoes: [
+  { img: 'S.para', de: 'Número desconhecido', texto: '(áudio de 0:43) Respiração. Ao fundo, um apito. No fim, alguém diz o seu nome completo e o número do seu ônibus.', opcoes: [
     { rot: 'Bloquear', ef: [0, 0, 0, -4], resp: 'Bloqueado. O próximo áudio vem do seu próprio número.' },
     { rot: 'Responder "quem é?"', ef: [0, 2, 0, -9], resp: '"Você, na quinta-feira."' },
     { rot: 'Responder com um apito', ef: [0, 6, 0, 4], resp: 'Silêncio longo. Depois: "Respeito." Não ligam mais esta semana.' }] },
-  { de: 'Cleitinho do VAR', texto: 'Professor, a tela trincou e agora tudo parece impedimento. Me ajuda com R$ 70 no conserto?', opcoes: [
+  { img: 'V.filma', de: 'Cleitinho do VAR', texto: 'Professor, a tela trincou e agora tudo parece impedimento. Me ajuda com R$ 70 no conserto?', opcoes: [
     { rot: 'Pagar o conserto', din: -70, ef: [0, 0, 1, 4], flag: 'cleitinho', resp: '"Top!!! Ganhou uma consulta a mais por jogo, cortesia da casa."' },
     { rot: 'Dizer para ele se virar', ef: [0, 0, 0, -3], resp: 'Ele passou fita adesiva. Todo mundo agora tem um bigode no replay.' }] },
-  { de: 'Gabirú', texto: 'Professor!! Churrasco aqui em casa sábado. Vem o time todo. Meu primo Edmilson traz a picanha. Ninguém vai falar de futebol (vai sim).', opcoes: [
+  { img: 'A.para', de: 'Gabirú', texto: 'Professor!! Churrasco aqui em casa sábado. Vem o time todo. Meu primo Edmilson traz a picanha. Ninguém vai falar de futebol (vai sim).', opcoes: [
     { rot: 'Ir ao churrasco', ef: [-4, -5, -7, 14], resp: 'Você ri pela primeira vez em semanas. Tem foto. Tem muita foto.' },
     { rot: 'Recusar', ef: [2, 3, 3, -4], resp: 'Você janta pão com ovo do carro do ovo, ouvindo o pagode de longe.' }] },
-  { de: 'Dona Neide', texto: 'Meu filho, o ajudante faltou. Vem fritar pastel comigo na feira? Pago R$ 90 e o que você conseguir comer.', opcoes: [
+  { img: 'o.pastel', de: 'Dona Neide', texto: 'Meu filho, o ajudante faltou. Vem fritar pastel comigo na feira? Pago R$ 90 e o que você conseguir comer.', opcoes: [
     { rot: 'Ir fritar pastel', din: 90, ef: [-3, -2, 0, 3], resp: 'Todo cliente pergunta se o recheio passou pelo VAR.' },
     { rot: 'Estudar a regra em casa', ef: [3, 4, 0, -4], resp: 'Você dorme em cima da Regra 11 e sonha em linha.' }] }
 ];
-const CORREGEDORIA = { de: 'Corregedoria da liga', texto: 'Recebemos denúncias sobre a sua arbitragem, com fotos, planilhas e uma marmita. O senhor tem algo a declarar?', opcoes: [
+const CORREGEDORIA = { img: 'i.int', de: 'Corregedoria da liga', texto: 'Recebemos denúncias sobre a sua arbitragem, com fotos, planilhas e uma marmita. O senhor tem algo a declarar?', opcoes: [
   { rot: 'Contratar um advogado (R$ 200)', din: -200, ef: [0, 0, 8, -3], resp: 'O advogado é o mesmo do cachorro Zidane. Ele ganhou aquela.' },
   { rot: 'Contar tudo', ef: [-9, -3, 20, -4], resp: 'Você conta tudo. Eles pedem para contar menos, porque acabou a tinta.' },
   { rot: 'Dizer que a marmita não é sua', ef: [-3, 0, -9, -7], resp: 'Fazem exame na marmita. É sua.' }] };

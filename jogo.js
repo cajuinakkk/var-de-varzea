@@ -76,7 +76,7 @@ function atoresEm(L, t) {
     if (k1 !== k0 && k1[3] && ['cai', 'carrinho', 'mao', 'puxa', 'bracos'].includes(k1[3]) && k1[0] - t < .22) pose = k1[3];
     if (pose === 'corre' && !mexe) pose = 'para';
     const lado = (mexe && dx - dy) || (bola.x - v[1]) - (bola.y - v[2]);
-    out.push({ id: a.id, x: v[1], y: v[2], time: a.time, pose, tipo: i + 1 + a.id.length, dir: lado >= 0 ? 1 : -1, q: Math.floor(t * 9 + i) % 4, nome: NOMES[a.id], poeira: ['cai', 'carrinho'].includes(pose) && L.T && t > L.T - .3 && t < L.T + .9 ? Math.max(.1, t - L.T + .3) : 0 });
+    out.push({ id: a.id, x: v[1], y: v[2], time: a.time, pose, tipo: NOMES[a.id] ? [...a.id].reduce((n, c) => n + c.charCodeAt(0), 0) : i + 1 + a.id.length, dir: lado >= 0 ? 1 : -1, q: Math.floor(t * 9 + i) % 4, nome: NOMES[a.id], poeira: ['cai', 'carrinho'].includes(pose) && L.T && t > L.T - .3 && t < L.T + .9 ? Math.max(.1, t - L.T + .3) : 0 });
   });
   for (const time of ['A', 'B']) {
     const n = 5 - L.atores.filter(a => a.time === time).length;
@@ -88,6 +88,8 @@ function atoresEm(L, t) {
   }
   return out;
 }
+
+const objetosEm = (L, t) => (L.objetos || []).filter(o => t >= (o.de || 0));
 
 /* ---------- o ângulo do juiz ---------- */
 function enxerga(L, t) {
@@ -106,8 +108,8 @@ function enxerga(L, t) {
 }
 
 /* ---------- laço ---------- */
-let W = 400, H = 300, esc = 2;
-const mede = () => { const r = tela.getBoundingClientRect(); esc = r.width < 560 ? 1.4 : Math.max(2, r.width / 460); W = Math.max(120, Math.round(r.width / esc)); H = Math.max(100, Math.round(r.height / esc)); if (tela.width !== W) tela.width = W; if (tela.height !== H) tela.height = H; };
+let W = 400, H = 300, esc = 2, nit = 2; // esc: css por unidade; nit: pixels reais por unidade
+const mede = () => { const r = tela.getBoundingClientRect(); esc = r.width < 560 ? 1.4 : Math.max(2, r.width / 460); W = Math.max(120, Math.round(r.width / esc)); H = Math.max(100, Math.round(r.height / esc)); nit = esc * Math.min(2, devicePixelRatio || 1); const pw = Math.round(W * nit), ph = Math.round(H * nit); if (tela.width !== pw) tela.width = pw; if (tela.height !== ph) tela.height = ph; };
 const olhoRO = new ResizeObserver(mede); olhoRO.observe(tela);
 let antes = 0;
 function quadro(agora) {
@@ -140,16 +142,17 @@ const surto = () => Math.max(0, Math.min(1, (52 - S.men) / 45));
 function pinta(L) {
   const tt = fase === 'abertura' || fase === 'folga' ? relogio * .45 % 3 : t, atores = atoresEm(L, tt), bola = bolaEm(L, tt);
   const parado = fase === 'abertura' || fase === 'folga';
+  for (const a of atores) if (poses[a.id]) a.pose = poses[a.id];
   if (!parado) {
     if (bando) { bando.f = Math.min(1, bando.f + .025); let i = 0; for (const a of atores) if (a.time === bando.time && i < 5) { const g = i++ * 1.26 + .4, x = juiz.x + Math.cos(g) * 2.4, y = juiz.y + Math.sin(g) * 2.4; a.x += (x - a.x) * bando.f; a.y += (y - a.y) * bando.f; a.pose = bando.f < 1 ? 'corre' : i % 2 ? 'bracos' : 'para'; a.q = Math.floor(relogio * 9 + i) % 4; a.dir = x > juiz.x ? -1 : 1; a.poeira = 0; } }
-    atores.push({ juiz: 1, x: juiz.x, y: juiz.y, time: 'J', pose: juiz.anda && fase === 'rolando' ? 'corre' : 'para', dir: juiz.dir, tipo: 1, q: Math.floor(relogio * 11) % 4, nome: 'Você' });
-  } else atores.push({ juiz: 1, x: 22, y: 20, time: 'J', pose: 'bracos', dir: 1, tipo: 1, q: 0 });
+    atores.push({ juiz: 1, x: juiz.x, y: juiz.y, time: 'J', pose: fase === 'rolando' ? (juiz.anda ? 'corre' : 'para') : gesto === 'para' && surto() > .5 ? 'panico' : gesto, dir: juiz.dir, tipo: 1, q: Math.floor(relogio * 11) % 4, nome: 'Você' });
+  } else atores.push({ juiz: 1, x: 22, y: 20, time: 'J', pose: fase === 'abertura' ? 'apito' : 'para', dir: 1, tipo: 1, q: 0 });
   let [jx, jy] = Campo.iso(juiz.x, juiz.y), [bx, by] = Campo.iso(bola.x, bola.y);
   if (parado) { [jx, jy] = [bx, by] = Campo.iso(20, 9); }
   const lx = W * .36, ly = H * .32, mx = Math.max(jx - lx, Math.min(jx + lx, (jx + bx) / 2)), my = Math.max(jy - ly, Math.min(jy + ly, (jy + by) / 2)) - 10;
   const s = fase === 'chamada' ? 1 : .09; cam[0] += (mx - cam[0]) * s; cam[1] += (my - cam[1]) * s;
   const mn = lance().min;
-  Campo.desenha(ctx, W, H, { atores, bola, cam, t: relogio, festa: festa > 0, noite: fase === 'abertura' || fase === 'folga' ? 0 : mn < 24 ? 0 : mn < 50 ? .2 + (mn - 24) * .01 : .55 + (mn - 50) * .008, apagao: blecaute, surto: fase === 'abertura' ? 0 : surto(), mira: fase === 'rolando' && L.foco && t < L.T ? { de: [juiz.x, juiz.y, 1.6], para: [...visao.para || [bola.x, bola.y], 1], q: visao.n || 0 } : null });
+  Campo.desenha(ctx, W, H, { atores, bola, cam, t: relogio, festa: festa > 0, noite: fase === 'abertura' || fase === 'folga' ? 0 : mn < 24 ? 0 : mn < 50 ? .2 + (mn - 24) * .01 : .55 + (mn - 50) * .008, apagao: blecaute, surto: fase === 'abertura' ? 0 : surto(), mira: fase === 'rolando' && L.foco && t < L.T ? { de: [juiz.x, juiz.y, 2.4], para: [...visao.para || [bola.x, bola.y], 1.4], q: visao.n || 0 } : null, objetos: parado ? [] : objetosEm(L, tt), murcha: !parado && L.murcha && tt >= L.murcha }, nit);
   if (fase === 'rolando' && (Math.abs(bx - cam[0]) > W / 2 || Math.abs(by - cam[1]) > H / 2)) { // seta para a bola
     const g = Math.atan2(by - cam[1], bx - cam[0]), r = Math.min((W / 2 - 14) / Math.abs(Math.cos(g) || .01), (H / 2 - 14) / Math.abs(Math.sin(g) || .01));
     ctx.save(); ctx.translate(W / 2 + Math.cos(g) * r, H / 2 + Math.sin(g) * r); ctx.rotate(g); ctx.fillStyle = '#ffcd2b'; ctx.beginPath(); ctx.moveTo(9, 0); ctx.lineTo(-6, -8); ctx.lineTo(-6, 8); ctx.fill(); ctx.restore();
@@ -157,17 +160,19 @@ function pinta(L) {
 }
 
 /* ---------- telas ---------- */
-let prazo = 0, resta = 0, pausado = false, marca = null, cartao = 'nenhum', usouVar = false, minutos = 5;
+let gesto = 'para', poses = {}, prazo = 0, resta = 0, pausado = false, marca = null, cartao = 'nenhum', usouVar = false, minutos = 5;
+const foto = (n, c = 'foto') => { const u = Campo.retrato(n); return u ? `<img class="${c}" src="${u}" alt="">` : ''; };
+const ICONE = { rep: 'i.rep', aut: 'i.aut', int: 'i.int', men: 'i.men' };
 const show = (html, liga) => { painel.innerHTML = html; $('#mesa').scrollTop = 0; for (const [s, f] of Object.entries(liga)) painel.querySelectorAll(s).forEach(b => b.addEventListener('click', () => f(b))); };
 const atualiza = () => {
-  $('#barras').innerHTML = ATR.map(([k, n]) => `<div class="${S[k] < 30 ? 'baixo' : ''}"><span>${n} <b>${S[k]}</b></span><i style="--v:${S[k]}%"></i></div>`).join('');
+  $('#barras').innerHTML = ATR.map(([k, n]) => `<div class="${S[k] < 30 ? 'baixo' : ''}">${foto(ICONE[k], 'ico')}<span>${n} <b>${S[k]}</b></span><i style="--v:${S[k]}%"></i></div>`).join('');
   $('#gols').textContent = `${S.a} x ${S.b}`; $('#relogio').textContent = lance().min + "'"; app.classList.toggle('surto', S.men < 25);
 };
 const muda = d => ATR.map(([k, n], i) => { const a = S[k], v = Math.round((d[i] || 0) * (d[i] > 0 ? D().ganho : D().perda) * (d[i] > 0 ? S.carreira ? 1.05 - a / 118 : 1.12 - a / 135 : S.carreira ? .95 + S.nivel * .15 : 1)); S[k] = Math.max(0, Math.min(100, a + v)); const r = S[k] - a; return r ? `<li class="${r > 0 ? 'p' : 'm'}">${n} ${r > 0 ? '+' : '−'}${Math.abs(r)}</li>` : ''; }).join('');
 const setaFase = f => { fase = f; app.classList.toggle('rolando', f === 'rolando'); $('#olho').hidden = !(f === 'rolando' && lance().foco); $('#ajuda').hidden = !(f === 'rolando' && S.i === 0 && !(S.sem > 1)); };
 
 function abertura() {
-  S = novo(); preparaJogo(); setaFase('abertura'); $('#logo').hidden = false; $('#placar').hidden = $('#barras').hidden = true; app.classList.remove('surto'); blecaute = false; bando = null;
+  S = novo(); preparaJogo(); setaFase('abertura'); $('#logo').hidden = $('#heroi').hidden = false; $('#heroi').src = Campo.retrato('J.vermelho'); $('#placar').hidden = $('#barras').hidden = true; app.classList.remove('surto'); blecaute = false; bando = null;
   const f = guarda.le('var-finais', []), sv = guarda.le('var-carreira', null);
   show(`<h2>Hoje o juiz é você</h2><p>O juiz titular sumiu na quinta-feira e ninguém quer falar sobre isso.</p>
   <div class="dif" role="group" aria-label="Dificuldade">${Object.entries(DIFICULDADES).map(([k, x]) => `<button class="op" data-d="${k}" aria-pressed="${k === dif}">${x.nome}</button>`).join('')}</div><p class="mini" id="difdesc">${DIFICULDADES[dif].desc}</p>
@@ -180,8 +185,8 @@ function abertura() {
 }
 function chamada() {
   const L = lance(); checkpoint = JSON.parse(JSON.stringify(S));
-  setaFase('chamada'); $('#logo').hidden = true; $('#placar').hidden = $('#barras').hidden = false;
-  t = 0; viu = 0; visao = 0; alvo = null; bando = null; blecaute = false; juiz = { x: L.ref[0], y: L.ref[1], dir: 1, anda: false }; atualiza();
+  setaFase('chamada'); $('#logo').hidden = $('#heroi').hidden = true; $('#placar').hidden = $('#barras').hidden = false;
+  t = 0; viu = 0; visao = 0; alvo = null; bando = null; blecaute = false; gesto = 'para'; poses = {}; juiz = { x: L.ref[0], y: L.ref[1], dir: 1, anda: false }; atualiza();
   show(`<p class="mini">${S.carreira ? NIVEIS[S.nivel].nome + ', semana ' + S.sem + '. ' : ''}Lance ${S.i + 1} de ${jogo.length}</p><h2>${L.titulo}</h2><p>${L.chamada}</p>${L.modo === 'linha' ? `<div class="papel"><p>${L.dicaLinha || 'Para ver impedimento, fique na mesma linha do último zagueiro até a hora do passe.'}</p></div>` : ''}<button class="op pri" id="rola">Rolar a bola</button>`, { '#rola': () => { som('clique'); teclas.clear(); setaFase('rolando'); show(`<h2>${L.foco ? 'Corra!' : 'Fique de olho'}</h2><p>${L.foco ? (L.dicaLinha ? 'Vá até a linha de fundo.' : L.modo === 'linha' ? 'Acompanhe a linha da zaga.' : 'Chegue perto e olhe a jogada de lado.') : 'Alguma coisa vai acontecer.'}</p>`, {}); } });
   if (S.carreira) { guardaCarreira('chamada'); if (!L.acrescimo) marcaVisto(S.lista[S.i][0]); }
   $('#rola').focus({ preventScroll: true });
@@ -201,7 +206,7 @@ const riscada = l => tem('livro') && l?.length > 2 ? l.findLast(o => !o.certo &&
 function mesaDecisao(L) {
   const m = L.marcas.find(m => m.id === marca);
   show(`${barra()}<div class="papel"><h3>${['Você viu poeira', 'Você viu mais ou menos', 'Você viu bem'][viu]}</h3><p>${L.visao[viu]}</p>${L.extra ? `<p>${L.extra}</p>` : ''}</div>
-  ${usouVar ? `<div class="papel"><p><b>Cleitinho, do VAR:</b> ${L.var}</p></div>` : `<button class="op" id="var" ${S.bat < 1 ? 'disabled' : ''}>${S.bat < 1 ? 'O celular do VAR morreu' : `Chamar o VAR (${S.bat}% de bateria)`}</button>`}
+  ${usouVar ? `<div class="papel"><p><b>Cleitinho, do VAR:</b> ${L.var}</p></div>` : `<button class="op" id="var" ${S.bat < 1 ? 'disabled' : ''}>${foto('i.celular', 'ico')}${S.bat < 1 ? 'O celular do VAR morreu' : `Chamar o VAR (${S.bat}% de bateria)`}</button>`}
   <p><b>O que você marca?</b></p>${L.marcas.map(x => x === riscada(L.marcas) ? '' : `<button class="op" data-m="${x.id}" aria-pressed="${x.id === marca}">${x.rot}</button>`).join('')}
   <p><b>Cartão${m ? ' para ' + m.alvo : ''}</b></p><div class="cartoes">${[['nenhum', 'Sem cartão'], ['amarelo', 'Amarelo'], ['vermelho', 'Vermelho']].map(([c, n]) => `<button data-c="${c}" aria-pressed="${c === cartao}">${n}</button>`).join('')}</div>
   <button class="op pri" id="apita" ${marca ? '' : 'disabled'}>${marca ? 'Apitar' : 'Escolha uma marcação'}</button>${fuga()}`,
@@ -213,15 +218,15 @@ function refaz(L, foco) { const y = $('#mesa').scrollTop; mesaDecisao(L); $('#me
 let varLaco = 0;
 function varLiga(L) {
   S.bat--; S.par++; usouVar = true; pausado = true; som('clique');
-  show(`<h2>VAR do Cleitinho</h2><div class="celular"><canvas width="200" height="150"></canvas><span>${S.bat}%</span></div><p>"${L.var}"</p><p class="mini">O relógio da decisão parou. O da partida, não: perdeu 1 minuto.</p><button class="op pri" id="volta">Voltar para o lance</button>`, { '#volta': () => { cancelAnimationFrame(varLaco); pausado = false; mesaDecisao(L); } });
+  show(`<div class="gente">${foto(L.titulo === 'Bola no braço' ? 'V.pastel' : S.bat < 1 ? 'V.festa' : 'V.bateria')}<h2>VAR do Cleitinho</h2></div><div class="celular"><canvas width="600" height="450"></canvas><span>${S.bat}%</span></div><p>"${L.var}"</p><p class="mini">O relógio da decisão parou. O da partida, não: perdeu 1 minuto.</p><button class="op pri" id="volta">Voltar para o lance</button>`, { '#volta': () => { cancelAnimationFrame(varLaco); pausado = false; mesaDecisao(L); } });
   $('#volta').focus({ preventScroll: true });
   const cv = painel.querySelector('canvas'), g = cv.getContext('2d'), ini = performance.now();
   const roda = n => {
     if (!cv.isConnected) return;
     const f = (n - ini) / 1000 % 4, tt = Math.min(L.T + .12, L.T - 1.1 + f * .45), as = atoresEm(L, tt), a = as.find(a => a.id === L.foco[0]), b = as.find(a => a.id === L.foco[1]);
     const [x, y] = Campo.iso((a.x + b.x) / 2, (a.y + b.y) / 2), tr = calmo ? 0 : 2;
-    Campo.desenha(g, 200, 150, { atores: as, bola: bolaEm(L, tt), cam: [x + Math.sin(n / 210) * tr, y - 14 + Math.cos(n / 170) * tr], t: n / 1000, noite: 0, surto: 0 });
-    g.fillStyle = '#c98253'; g.beginPath(); g.ellipse(196, 146, 40, 24, -.7, 0, 7); g.fill(); g.fillStyle = '#e8b48f'; g.beginPath(); g.ellipse(178, 134, 11, 8, -.7, 0, 7); g.fill(); // o dedão
+    Campo.desenha(g, 200, 150, { atores: as, bola: bolaEm(L, tt), cam: [x + Math.sin(n / 210) * tr, y - 20 + Math.cos(n / 170) * tr], t: n / 1000, noite: 0, surto: 0 }, 3);
+    g.setTransform(3, 0, 0, 3, 0, 0); g.fillStyle = '#c98253'; g.beginPath(); g.ellipse(196, 146, 40, 24, -.7, 0, 7); g.fill(); g.fillStyle = '#e8b48f'; g.beginPath(); g.ellipse(178, 134, 11, 8, -.7, 0, 7); g.fill(); // o dedão
     varLaco = requestAnimationFrame(roda);
   };
   roda(ini);
@@ -235,7 +240,7 @@ function apita(L) {
   else if (cartao === 'vermelho') { ef[0] -= 4; ef[1] -= 2; ef[3] -= 3; nota = 'E ainda teve um vermelho no meio.'; }
   if (m.certo && usouVar) nota += (nota ? ' ' : '') + 'Obrigado, Cleitinho.';
   const res = { L, m, certo: !!m.certo && cOk, quase: (m.certo && !cOk) || m.meio, ef, nota, gol: m.gol, dec: m.rot + (cartao === 'nenhum' ? '' : ' e ' + cartao), par: L.parada || 0 };
-  som('apito');
+  som('apito'); gesto = cartao === 'nenhum' ? 'apito' : cartao;
   if ((!m.certo && !m.meio) || cartao === 'vermelho') { const alvoB = L.atores.find(a => NOMES[a.id] && m.alvo.startsWith(NOMES[a.id])); rodinha(res, m.favor === 'A' ? 'B' : m.favor === 'B' ? 'A' : alvoB ? (alvoB.id === 'goleirob' ? 'B' : alvoB.time === 'G' ? 'A' : alvoB.time) : 'A'); }
   else resultado(res);
 }
@@ -248,10 +253,10 @@ function rodinha(r, time) {
 }
 function opcao(L, o) {
   prazo = 0; const ef = [...o.ef]; if (o.favor === 'A' && S.flags.suborno) ef[2] -= 6; if (o.flag) S.flags[o.flag] = 1; if (o.bateria) S.bat--; if (S.carreira && o.din) S.din += o.din;
-  som('clique'); blecaute = false; resultado({ L, m: o, certo: !!o.certo, ef, gol: o.gol, dec: o.rot, par: o.parada ?? L.parada ?? 0, nota: S.carreira && o.din ? `(${reais(o.din)})` : '' });
+  som('clique'); blecaute = false; gesto = /amarelo/i.test(o.rot) ? 'amarelo' : /vermelho|expulsar/i.test(o.rot) ? 'vermelho' : 'apito'; poses = o.poses || {}; resultado({ L, m: o, certo: !!o.certo, ef, gol: o.gol, dec: o.rot, par: o.parada ?? L.parada ?? 0, nota: S.carreira && o.din ? `(${reais(o.din)})` : '' });
 }
 function estourou() {
-  const L = lance(); som('vaia'); blecaute = false;
+  const L = lance(); som('vaia'); blecaute = false; gesto = 'panico';
   const m = { texto: 'Você ficou parado com o apito na boca. O bairro inteiro decidiu por você, aos gritos.', manchete: 'Juiz congela e é confundido com poste', post: ['@companhia_de_luz', 'Informamos que este poste não é nosso.'] };
   resultado({ L, m, certo: false, ef: [-9, -11, 0, -9], dec: 'Não decidiu', par: L.parada || 0 });
 }
@@ -290,7 +295,7 @@ function final(k) {
   if (S.carreira) { S.jogos.length < S.sem && S.log.length && S.jogos.push(resumo()); guarda.poe('var-carreira', null); }
   setaFase('final'); bando = null; blecaute = k === 'sumiu'; checkpoint = null; atualiza(); som(k === 'internacional' ? 'gol' : 'vaia');
   const f = FINAIS[k], fs = guarda.le('var-finais', []); if (!fs.includes(k)) { fs.push(k); guarda.poe('var-finais', fs); }
-  show(`<p class="mini">Seu final</p><h2>${f.nome}</h2><div class="papel"><h3>${f.manchete}</h3><p>${f.texto}</p>${extra ? `<p>${extra}</p>` : ''}</div>
+  show(`<div class="gente">${foto(f.img)}<div><p class="mini">Seu final</p><h2>${f.nome}</h2></div></div><div class="papel"><h3>${f.manchete}</h3><p>${f.texto}</p>${extra ? `<p>${extra}</p>` : ''}</div>
   ${S.carreira ? historico() : `<div class="papel"><h3>Súmula: Poeirão ${S.a} x ${S.b} Baixada</h3><p>${S.log.filter(l => l.ok === 2).length} de 10 decisões certas.</p><ul class="sumula">${S.log.map((l, i) => `<li><span>${l.min}'</span><span>${l.n}<br><span class="mini">${l.d}</span></span><b class="${l.ok ? '' : 'nao'}">${['Errou', 'Quase', 'Certo'][l.ok]}</b></li>`).join('')}</ul></div>`}
   <button class="op pri" id="denovo">Voltar ao início</button><p class="mini">Finais descobertos: ${fs.length} de 6.</p>`, { '#denovo': abertura });
 }
@@ -298,7 +303,7 @@ function final(k) {
 /* ---------- carreira ---------- */
 const guardaCarreira = passo => { S.passo = passo; checkpoint = structuredClone(S); guarda.poe('var-carreira', checkpoint); };
 function retoma() { const p = { convoca, recado, loja, chamada }[S.passo] || convoca; if (S.lista.length) preparaJogo(); p(); }
-const folga = () => { setaFase('folga'); $('#logo').hidden = true; $('#barras').hidden = false; $('#placar').hidden = true; bando = null; blecaute = false; atualiza(); };
+const folga = () => { setaFase('folga'); $('#logo').hidden = $('#heroi').hidden = true; $('#barras').hidden = false; $('#placar').hidden = true; bando = null; blecaute = false; atualiza(); };
 const custo = n => Math.round((ALUGUEL + n * 50) * D().custo / 5) * 5;
 const grana = () => `<p class="grana"><span>Semana ${S.sem} de ${SEMANAS}</span><b>${reais(S.din)}</b></p>`;
 const resumo = () => ({ a: S.a, b: S.b, t: [...S.times], n: S.nivel, ok: S.log.filter(l => l.ok === 2).length, de: S.lista.length });
@@ -333,7 +338,7 @@ function fimDeJogo() {
 function recado() {
   folga(); guardaCarreira('recado');
   const corre = S.int < 45 && !S.flags.correg, R = corre ? CORREGEDORIA : RECADOS[S.recados[0]];
-  show(`${grana()}<h2>Mensagem nova</h2><div class="papel"><h3>${R.de}</h3><p>${R.texto}</p></div>${R.opcoes.map((o, i) => `<button class="op" data-o="${i}" ${o.din < 0 && S.din + o.din < 0 ? 'disabled' : ''}>${o.rot}${o.din < 0 && S.din + o.din < 0 ? ' (sem dinheiro)' : ''}</button>`).join('')}`,
+  show(`${grana()}<div class="gente">${R.img ? foto(R.img) : ''}<h2>Mensagem nova</h2></div><div class="papel"><h3>${R.de}</h3><p>${R.texto}</p></div>${R.opcoes.map((o, i) => `<button class="op" data-o="${i}" ${o.din < 0 && S.din + o.din < 0 ? 'disabled' : ''}>${o.rot}${o.din < 0 && S.din + o.din < 0 ? ' (sem dinheiro)' : ''}</button>`).join('')}`,
   { '[data-o]': b => { const o = R.opcoes[b.dataset.o]; som('clique'); if (corre) S.flags.correg = 1; else S.recados.shift(); S.din += o.din || 0; if (o.flag) S.flags[o.flag] = 1; const d = muda(o.ef);
     if (S.men <= 0) return final('sumiu'); if (S.rep <= 0 || S.int <= 0) return final('banido');
     S.dormiu = 0; atualiza(); guardaCarreira('loja');
@@ -341,7 +346,7 @@ function recado() {
 }
 function loja() {
   folga(); guardaCarreira('loja');
-  show(`${grana()}<h2>Antes do próximo jogo</h2><p>Aluguel, comida e passagem custam ${reais(custo(S.nivel))}, cobrados depois da partida.</p>${LOJA.map(x => { const ja = x.sempre ? S.dormiu : tem(x.id); return `<button class="op item" data-i="${x.id}" ${ja || S.din < x.preco ? 'disabled' : ''}><span>${x.nome}<span>${x.desc}</span></span><b>${ja ? (x.sempre ? 'Feito' : 'Seu') : reais(x.preco)}</b></button>`; }).join('')}<button class="op pri" id="segue">Dormir até o dia do jogo</button>`,
+  show(`${grana()}<h2>Antes do próximo jogo</h2><p>Aluguel, comida e passagem custam ${reais(custo(S.nivel))}, cobrados depois da partida.</p>${LOJA.map(x => { const ja = x.sempre ? S.dormiu : tem(x.id); return `<button class="op item" data-i="${x.id}" ${ja || S.din < x.preco ? 'disabled' : ''}>${foto('i.' + (x.id === 'apito' ? 'aut' : x.id), 'ico')}<span>${x.nome}<span>${x.desc}</span></span><b>${ja ? (x.sempre ? 'Feito' : 'Seu') : reais(x.preco)}</b></button>`; }).join('')}<button class="op pri" id="segue">Dormir até o dia do jogo</button>`,
   { '[data-i]': b => { const x = LOJA.find(l => l.id === b.dataset.i), y = $('#mesa').scrollTop; som('clique'); S.din -= x.preco; if (x.sempre) { S.dormiu = 1; S.men = Math.min(100, S.men + 20); } else S.itens.push(x.id); loja(); $('#mesa').scrollTop = y; }, '#segue': () => { som('clique'); convoca(); } });
 }
 
@@ -357,7 +362,10 @@ $('#mudo').addEventListener('click', e => { mudo = !mudo; e.target.textContent =
 const boot = d => { if (d?.S) { S = d.S; if (S.carreira) retoma(); else { S.lista ? preparaJogo() : (S = novo(), preparaJogo()); chamada(); } } else abertura(); };
 S.lista && preparaJogo(); document.fonts?.load('400 19px "Jersey 10"').then(() => Campo.monta(S.nivel)).catch(() => {});
 mede();
+Campo.pronto.then(() => {
+Campo.monta(S.nivel);
 if (window.claude?.hot?.ready) window.claude.hot.ready(boot); else boot(window.claude?.hot?.data);
+});
 requestAnimationFrame(quadro);
 if (location.protocol === 'file:' || location.hostname === 'localhost') window.__jogo = { get S() { return S; }, get viu() { return viu; }, get fase() { return fase; }, poe(x) { Object.assign(S, x); atualiza(); }, vai(i) { S.i = i; chamada(); }, juiz: () => juiz, lance, enxerga, monta() { preparaJogo(); chamada(); }, set t(v) { t = v; }, pula(v) { t = lance().dur; viu = v; } };
 }

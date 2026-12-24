@@ -128,7 +128,7 @@ const NOVOS = [
   chamada: 'Jogo morno. A torcida ficou quieta de repente, e não foi por sua causa.',
   dur: 4.2, T: 4.2, ref: [20, 17], evento: 1, parada: 1, som: 'choque',
   atores: [
-    { id: 'titular', time: 'J', k: [[0, 30, 28.6, 'para'], [4.2, 27, 21, 'para']], segue: 1 },
+    { id: 'titular', time: 'S', k: [[0, 30, 28.6, 'para'], [4.2, 27, 21, 'para']], segue: 1 },
     { id: 'x1', time: 'A', k: [[0, 16, 12, 'para']] }, { id: 'x2', time: 'B', k: [[0, 30, 10, 'para']] }
   ],
   bola: [[0, 22, 14]],
@@ -220,7 +220,7 @@ const VARIANTES = {
       { id: 'marcao', time: 'B', k: [[0, 28, 16], [3, 32, 15.5], [5.2, 38, 14.5]] },
       { id: 'tonhao', time: 'B', k: [[0, 27, 8], [3, 30.6, 8.4], [5.2, 37, 10.5]] },
       { id: 'meia', time: 'A', k: [[0, 14, 14], [3, 19, 14], [5.2, 20, 14, 'para']] },
-      { id: 'bandeira', time: 'L', k: [[0, 27, 29], [3, 30, 29], [5.2, 36, 29]] }],
+      { id: 'bandeira', time: 'L', k: [[0, 27, 29], [3, 30, 29, 'ergue'], [5.2, 30, 29, 'ergue']] }],
     visao: ['De onde você estava, todo mundo parecia na mesma linha. Inclusive a barraquinha.', 'Eles saíram quase juntos. Quase para que lado, você não sabe.',
       'Você estava na linha: Marcão dava condição, com um passo de sobra, na hora do passe.'],
     extra: 'Edmilson está com a bandeira levantada, com muita vontade. Ele e Gabirú brigaram no grupo da família.',

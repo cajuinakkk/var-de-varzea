@@ -55,7 +55,7 @@ const LANCES = [
   chamada: 'Pausa para hidratação. O presidente do Poeirão vem na sua direção com um sorriso e uma sacola grande demais.',
   dur: 3.6, T: 3.6, ref: [22, 23], evento: 1,
   atores: [
-    { id: 'presidente', time: 'P', k: [[0, 34, 27], [3.2, 24, 23.4, 'corre'], [3.6, 23.8, 23.3, 'para']], segue: 1 },
+    { id: 'presidente', time: 'P', k: [[0, 34, 27], [3.2, 25.2, 22.6, 'corre'], [3.6, 25, 22.4, 'para']], segue: 1 },
     { id: 'x1', time: 'A', k: [[0, 14, 25, 'para']] }, { id: 'x2', time: 'A', k: [[0, 15.6, 26, 'para']] },
     { id: 'x3', time: 'B', k: [[0, 33, 25, 'para']] }, { id: 'x4', time: 'B', k: [[0, 34.5, 24.4, 'para']] }
   ],
@@ -78,7 +78,7 @@ const LANCES = [
     { id: 'marcao', time: 'B', k: [[0, 28, 16], [3, 31.8, 15.5], [5.2, 38, 14.5]] },
     { id: 'tonhao', time: 'B', k: [[0, 27, 8], [3, 30.6, 8.4], [5.2, 37, 10.5]] },
     { id: 'meia', time: 'A', k: [[0, 14, 14], [3, 19, 14], [5.2, 20, 14, 'para']] },
-    { id: 'bandeira', time: 'L', k: [[0, 27, 29], [3, 30, 29], [5.2, 36, 29]] }
+    { id: 'bandeira', time: 'L', k: [[0, 27, 29], [3, 30, 29], [5.1, 36, 29, 'joia'], [5.2, 36, 29, 'joia']] }
   ],
   bola: [[0, 14.8, 14], [3, 19.8, 14, 0], [4, 30, 12.6, 4], [4.9, 40.5, 13, 0], [5.2, 45, 13.8]],
   visao: ['De onde você estava, todo mundo parecia na mesma linha. Inclusive a barraquinha.',
@@ -101,7 +101,7 @@ const LANCES = [
     { id: 'pivo', time: 'B', k: [[0, 31, 13], [4, 14, 13], [5, 12, 13.6, 'bracos']] },
     { id: 'ala', time: 'B', k: [[0, 30, 6], [5, 12, 8]] },
     { id: 'x1', time: 'A', k: [[0, 18, 17], [5, 9, 15]] },
-    { id: 'cachorro', time: 'C', k: [[0, 6, 2], [4.2, 13, 12.6], [5, 18, 18]] }
+    { id: 'cachorro', time: 'C', k: [[0, 6, 2], [4.2, 13, 12.6, 'bola'], [5, 18, 18, 'bola']] }
   ],
   bola: [[0, 30.2, 13], [4.1, 13.2, 13], [4.2, 13, 12.8], [5, 17.4, 17.6]],
   fala: 'Um vira-lata caramelo roubou a bola na cara do gol. A torcida grita o nome dele. Ele já tem nome: Zidane.',
@@ -109,7 +109,7 @@ const LANCES = [
   opcoes: [
     { rot: 'Parar e dar bola ao chão', certo: 1, ef: [8, 6, 0, 3], texto: 'Regra aplicada. Zidane sai de campo sob aplausos e com um espetinho.', manchete: 'Zidane, o cão, é eleito o melhor em campo', post: ['@zidane_caramelo', 'au'] },
     { rot: 'Deixar seguir', gol: 'B', ef: [-9, -6, 0, -5], texto: 'Zidane larga a bola no pé do pivô do Baixada, que agradece e marca. Assistência canina.', manchete: 'Gol do Baixada tem passe de cachorro; estatísticos em choque', post: ['@poeirao_raiz', 'o cachorro tava impedido também'] },
-    { rot: 'Amarelo para o cachorro', ef: [4, -9, 0, 7], texto: 'Você mostra o cartão. Zidane senta. É o jogador mais disciplinado que você já advertiu.', manchete: 'Cartão para caramelo vira figurinha em 40 grupos', post: ['@memes_da_varzea', 'ELE SENTOU KKKKKK'] },
+    { rot: 'Amarelo para o cachorro', poses: { cachorro: 'senta' }, ef: [4, -9, 0, 7], texto: 'Você mostra o cartão. Zidane senta. É o jogador mais disciplinado que você já advertiu.', manchete: 'Cartão para caramelo vira figurinha em 40 grupos', post: ['@memes_da_varzea', 'ELE SENTOU KKKKKK'] },
     { rot: 'Falta do cachorro', ef: [-3, -7, 0, 1], texto: 'Falta contra quem? Ninguém pergunta, porque ninguém entendeu.', manchete: 'Juiz marca falta de cachorro e confunde o próprio cachorro', post: ['@regra_na_unha', 'procurei no livro de regras. não tem. procurei de novo.'] }
   ]
 },
@@ -141,15 +141,16 @@ const LANCES = [
   chamada: 'Segundo tempo. O técnico do Baixada passou o intervalo inteiro lendo a regra em voz alta, só que a errada.',
   dur: 4, T: 4, ref: [24, 20], evento: 1, parada: 1, som: 'vaia',
   atores: [
-    { id: 'valdir', time: 'T', k: [[0, 32, 29], [2, 29, 28.6, 'bracos'], [3.8, 26.4, 23, 'corre'], [4, 26, 22.6, 'bracos']], segue: 1 },
+    { id: 'valdir', time: 'T', k: [[0, 32, 29, 'chuta'], [1.5, 32, 29, 'corre'], [3.8, 28, 21.8, 'corre'], [4, 27.8, 21.4, 'bracos']], segue: 1 },
     { id: 'x1', time: 'B', k: [[0, 30, 17], [4, 27, 18.6]] }, { id: 'x2', time: 'B', k: [[0, 34, 20], [4, 28.4, 20.4]] }
   ],
   bola: [[0, 24, 14]],
+  objetos: [{ img: 'o.isopor', x: 34, y: 29, de: 1.5 }],
   fala: 'Seu Valdir chutou o isopor, espalhou gelo por três metros entrou em campo e veio gritar na sua cara por um lance que ainda não aconteceu.',
   verdade: 'Entrar em campo para confrontar o árbitro é vermelho. Se tivesse só chutado o isopor na área técnica, seria amarelo. Paralisação: 1 minuto.',
   opcoes: [
     { rot: 'Amarelo para o técnico', ef: [-2, 1, 0, -2], texto: 'Pouco. Ele atravessou meio campo para gritar com você, e agora sabe que o passeio custa só um amarelo.', manchete: 'Técnico invade campo e paga tarifa promocional', post: ['@isopor_do_valdir', 'fui chutado por um preço muito baixo'] },
-    { rot: 'Vermelho para o técnico', certo: 1, ef: [5, 9, 0, 0], texto: 'Ele sai, sobe numa laje e passa a comandar o time com um megafone. Da laje, pode.', manchete: 'Expulso, técnico comanda time da laje da Dona Neide', post: ['@dona_neide', 'Ele tá aqui em cima. Já tomou dois cafés.'] },
+    { rot: 'Vermelho para o técnico', poses: { valdir: 'mega' }, certo: 1, ef: [5, 9, 0, 0], texto: 'Ele sai, sobe numa laje e passa a comandar o time com um megafone. Da laje, pode.', manchete: 'Expulso, técnico comanda time da laje da Dona Neide', post: ['@dona_neide', 'Ele tá aqui em cima. Já tomou dois cafés.'] },
     { rot: 'Conversar', ef: [3, -3, 0, -9], texto: 'Quarenta segundos de diálogo. Você sai sabendo a escalação do Baixada de 1987.', manchete: 'Árbitro ouve técnico até o fim e preocupa familiares', post: ['@tiozao_do_alambrado', 'ninguém nunca ouviu o Valdir até o fim. ninguém.'] },
     { rot: 'Fingir que não viu', ef: [-4, -10, 0, 2], texto: 'O gelo derrete. O problema, não. Agora o banco inteiro se levanta a cada lance.', manchete: 'Juiz ignora técnico, isopor e lei da física', post: ['@poeirao_raiz', 'se pode chutar isopor eu também quero'] }
   ]
@@ -210,10 +211,10 @@ const LANCES = [
 ];
 
 const FINAIS = {
-  internacional: { nome: 'Árbitro internacional', manchete: 'Do terrão para o mundo', texto: 'Um olheiro da federação estava na barraquinha, comendo pastel, e viu tudo. Você embarca com um apito novo e a mesma úlcera. No aeroporto, alguém grita da fila: "foi pênalti, ladrão!"' },
-  corrupto: { nome: 'Árbitro corrupto', manchete: 'A sacola era só o começo', texto: 'Depois da cesta básica veio o vale-gás, a moto, a laje. Você apita bem, quando deixam. Toda noite o telefone toca e alguém respira do outro lado, com cheiro de café.' },
-  comentarista: { nome: 'Comentarista esportivo', manchete: 'Trocou o apito pelo microfone', texto: 'Você nunca teve o respeito dos jogadores, mas o público adora ver você errar com convicção. Agora analisa a arbitragem dos outros, sentado, com replay em doze câmeras. Todos são fáceis dali.' },
-  banido: { nome: 'Banido do futebol', manchete: 'Liga pede que ele não passe nem na calçada', texto: 'Sua foto está na portaria do estádio, da padaria e do posto de saúde. Você tenta apitar o recreio da escola. As crianças pedem o VAR.' },
-  varzea: { nome: 'Lenda da várzea', manchete: 'Domingo que vem tem mais', texto: 'Nem herói, nem ladrão. Ofereceram outra partida, quarenta reais e um marmitex. Você diz que vai pensar, mas já está lavando o uniforme.' },
-  sumiu: { nome: 'O homem do apito', manchete: 'Árbitro é visto correndo pela marginal', texto: 'Acharam seu uniforme dobrado no círculo central. Dizem que nas noites de apagão ainda se ouve um apito no campo vazio, marcando falta em ninguém.' }
+  internacional: { img: 'J.apito', nome: 'Árbitro internacional', manchete: 'Do terrão para o mundo', texto: 'Um olheiro da federação estava na barraquinha, comendo pastel, e viu tudo. Você embarca com um apito novo e a mesma úlcera. No aeroporto, alguém grita da fila: "foi pênalti, ladrão!"' },
+  corrupto: { img: 'P.para', nome: 'Árbitro corrupto', manchete: 'A sacola era só o começo', texto: 'Depois da cesta básica veio o vale-gás, a moto, a laje. Você apita bem, quando deixam. Toda noite o telefone toca e alguém respira do outro lado, com cheiro de café.' },
+  comentarista: { img: 'T.mega', nome: 'Comentarista esportivo', manchete: 'Trocou o apito pelo microfone', texto: 'Você nunca teve o respeito dos jogadores, mas o público adora ver você errar com convicção. Agora analisa a arbitragem dos outros, sentado, com replay em doze câmeras. Todos são fáceis dali.' },
+  banido: { img: 'J.panico', nome: 'Banido do futebol', manchete: 'Liga pede que ele não passe nem na calçada', texto: 'Sua foto está na portaria do estádio, da padaria e do posto de saúde. Você tenta apitar o recreio da escola. As crianças pedem o VAR.' },
+  varzea: { img: 'J.para', nome: 'Lenda da várzea', manchete: 'Domingo que vem tem mais', texto: 'Nem herói, nem ladrão. Ofereceram outra partida, quarenta reais e um marmitex. Você diz que vai pensar, mas já está lavando o uniforme.' },
+  sumiu: { img: 'S.para', nome: 'O homem do apito', manchete: 'Árbitro é visto correndo pela marginal', texto: 'Acharam seu uniforme dobrado no círculo central. Dizem que nas noites de apagão ainda se ouve um apito no campo vazio, marcando falta em ninguém.' }
 };
