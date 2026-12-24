@@ -1,4 +1,5 @@
 /* Os 10 lances do protótipo.
+   Respostas de todos os lances conferidas com as Regras do Jogo da IFAB, edição 2026/27 (theifab.com/laws/latest).
    Campo: x vai de 0 a 44 (gol do Poeirão em x=0, gol do Baixada em x=44), y de 0 a 28.
    Time A = Unidos do Poeirão (azul, ataca para x=44). Time B = Real Baixada (amarelo, ataca para x=0).
    atores: k = [segundo, x, y, pose]. Poses: corre, para, cai, carrinho, mao, bracos, puxa.
@@ -18,9 +19,9 @@ const LANCES = [
   visao: ['Você viu poeira. Muita poeira. E ouviu um grito em dó maior.',
     'Teve contato, isso teve. Se pegou bola antes, só Deus e a dona da barraquinha sabem.',
     'Você viu tudo: Tonhão chegou atrasado, passou longe da bola e levou o tornozelo do Juninho de lembrança.'],
-  var: 'Aí, professor, filmei! Pegou o cara, ó. Imprudente, mas não foi maldade não, o Tonhão é gente boa, rebocou lá em casa.',
+  var: 'Aí, professor, filmei! Pegou o cara, ó. Sem nem olhar, mas não foi maldade não, o Tonhão é gente boa, rebocou lá em casa.',
   cartao: 'amarelo',
-  verdade: 'Falta clara e imprudente: Tonhão chegou atrasado e não tocou na bola. Falta com amarelo.',
+  verdade: 'Entrada temerária: Tonhão chegou atrasado, sem ligar para o perigo, e não tocou na bola. Falta com amarelo.',
   marcas: [
     { id: 'falta', rot: 'Falta', certo: 1, alvo: 'Tonhão', texto: 'Tonhão levanta as mãos e jura pela laje que acabou de bater que foi na bola.', manchete: 'Juiz novo apita falta e sobrevive aos primeiros quatro minutos', post: ['@poeirao_raiz', 'o cara marcou uma falta que FOI falta. tô desconfiado'] },
     { id: 'segue', rot: 'Segue o jogo', favor: 'B', alvo: 'Tonhão', texto: 'O jogo segue. Juninho também, só que mancando.', manchete: '"Só vi poeira", diz árbitro após tornozelo mudar de CEP', post: ['@mae_do_juninho', 'Esse juiz vai ouvir de mim no portão.'] }
@@ -125,10 +126,10 @@ const LANCES = [
   bola: [[0, 19.4, 23.8], [3, 8.6, 22, 0], [3.5, 7.8, 19.4, 1.8], [4, 7, 17.2, 1.9], [4.5, 10, 20, .6], [5, 12, 22, 0]],
   visao: ['A bola mudou de ideia no meio do caminho. Por quê? Mistério.',
     'Bateu no braço. Ou no ombro. Ou naquela região que a regra muda todo ano.',
-    'Você viu: Biluga abriu o braço, aumentou o corpo e cortou o cruzamento como quem espanta mosca.'],
+    'Você viu: a bola pegou no braço do Biluga, aberto como varal. Ele nem olhou, mas o braço estava lá.'],
   var: 'Tá tremido porque eu tava comendo pastel, mas ó o braço dele: aberto igual o Cristo Redentor.',
   cartao: null,
-  verdade: 'Braço aberto, ampliando o corpo dentro da área: pênalti. Era só um cruzamento, sem chance clara, então sem cartão.',
+  verdade: 'Braço aberto, ampliando o corpo dentro da área: pênalti, mesmo sem intenção. Sem intenção e sem chance clara de gol, não tem cartão.',
   marcas: [
     { id: 'penalti', rot: 'Pênalti', certo: 1, gol: 'B', alvo: 'Biluga', texto: 'O Baixada converte. Biluga explica que o braço "já nasceu assim".', manchete: 'Braço de Biluga é marcado; dono alega que é só o jeito dele', post: ['@biluga_lateral', 'agora não pode mais ter braço no futebol moderno'] },
     { id: 'segue', rot: 'Segue o jogo', favor: 'A', alvo: 'Biluga', texto: 'O Baixada inteiro mostra o próprio braço para você, caso não conheça um.', manchete: 'Árbitro diz que braço é "conceito em aberto"', post: ['@baixada_ate_morrer', 'defesaça do lateral. pena que ele não é goleiro'] },
@@ -144,11 +145,11 @@ const LANCES = [
     { id: 'x1', time: 'B', k: [[0, 30, 17], [4, 27, 18.6]] }, { id: 'x2', time: 'B', k: [[0, 34, 20], [4, 28.4, 20.4]] }
   ],
   bola: [[0, 24, 14]],
-  fala: 'Seu Valdir chutou o isopor, espalhou gelo por três metros e veio reclamar de um lance que ainda não aconteceu.',
-  verdade: 'Chutar objetos e protestar em campo: amarelo para o técnico. Vermelho seria para ofensa ou agressão. Paralisação: 1 minuto.',
+  fala: 'Seu Valdir chutou o isopor, espalhou gelo por três metros entrou em campo e veio gritar na sua cara por um lance que ainda não aconteceu.',
+  verdade: 'Entrar em campo para confrontar o árbitro é vermelho. Se tivesse só chutado o isopor na área técnica, seria amarelo. Paralisação: 1 minuto.',
   opcoes: [
-    { rot: 'Amarelo para o técnico', certo: 1, ef: [5, 9, 0, 0], texto: 'Seu Valdir guarda o papel da regra no bolso e volta para o isopor em silêncio. É um milagre pequeno.', manchete: 'Técnico leva amarelo e recolhe gelo com as próprias mãos', post: ['@isopor_do_valdir', 'fui chutado mas a justiça foi feita'] },
-    { rot: 'Vermelho direto', ef: [-3, 4, 0, -5], texto: 'Exagero. Ele sai, sobe numa laje e passa a comandar o time com um megafone.', manchete: 'Expulso, técnico comanda time da laje da Dona Neide', post: ['@dona_neide', 'Ele tá aqui em cima. Já tomou dois cafés.'] },
+    { rot: 'Amarelo para o técnico', ef: [-2, 1, 0, -2], texto: 'Pouco. Ele atravessou meio campo para gritar com você, e agora sabe que o passeio custa só um amarelo.', manchete: 'Técnico invade campo e paga tarifa promocional', post: ['@isopor_do_valdir', 'fui chutado por um preço muito baixo'] },
+    { rot: 'Vermelho para o técnico', certo: 1, ef: [5, 9, 0, 0], texto: 'Ele sai, sobe numa laje e passa a comandar o time com um megafone. Da laje, pode.', manchete: 'Expulso, técnico comanda time da laje da Dona Neide', post: ['@dona_neide', 'Ele tá aqui em cima. Já tomou dois cafés.'] },
     { rot: 'Conversar', ef: [3, -3, 0, -9], texto: 'Quarenta segundos de diálogo. Você sai sabendo a escalação do Baixada de 1987.', manchete: 'Árbitro ouve técnico até o fim e preocupa familiares', post: ['@tiozao_do_alambrado', 'ninguém nunca ouviu o Valdir até o fim. ninguém.'] },
     { rot: 'Fingir que não viu', ef: [-4, -10, 0, 2], texto: 'O gelo derrete. O problema, não. Agora o banco inteiro se levanta a cada lance.', manchete: 'Juiz ignora técnico, isopor e lei da física', post: ['@poeirao_raiz', 'se pode chutar isopor eu também quero'] }
   ]
@@ -186,7 +187,7 @@ const LANCES = [
   ],
   bola: [[0, 37.6, 14], [2.9, 37.6, 14], [3.4, 43, 14.6, .8], [4, 45, 15]],
   fala: 'A luz acabou no exato instante do chute. No escuro, metade do bairro grita gol. A outra metade grita o seu nome completo.',
-  verdade: 'Sem luz não há jogo: espera voltar e repete a cobrança. Paralisação: 4 minutos.',
+  verdade: 'Sem luz, o árbitro para o jogo. O livro não detalha este caso; repetir segue o que ele manda quando a bola estoura no meio da cobrança. Paralisação: 4 minutos.',
   opcoes: [
     { rot: 'Esperar a luz e repetir', certo: 1, gol: 'A', ef: [8, 6, 0, -5], texto: 'Quatro minutos no escuro ouvindo sussurros. A luz volta, Gabirú repete e marca. Alguém trocou sua garrafa de lugar.', manchete: 'Luz volta, pênalti repete, sanidade não', post: ['@companhia_de_luz', 'Foi um gato. Literalmente e no outro sentido.'] },
     { rot: 'Validar o gol no grito', gol: 'A', favor: 'A', ef: [-9, -6, -7, -3], parada: 1, texto: 'Você confirma um gol que ninguém viu. Quando a luz volta, a bola está em cima de uma laje.', manchete: 'Gol fantasma é confirmado por aclamação', post: ['@baixada_ate_morrer', 'a bola tá na LAJE, professor. NA LAJE.'] },
@@ -204,7 +205,7 @@ const LANCES = [
     { id: 'x1', time: 'A', k: [[0, 14, 14], [3, 19.6, 16]] }, { id: 'x2', time: 'B', k: [[0, 30, 14], [3, 25, 15.8]] }
   ],
   bola: [[0, 22, 14]],
-  fala: 'Some todas as paralisações que você viu, mais um minuto por consulta ao VAR. Ninguém anotou para você.'
+  fala: 'Pelo livro, cada tempo tem o seu acréscimo. Aqui o primeiro acabou na hora do pastel, então some todas as paralisações que você viu, mais um minuto por consulta ao VAR. Ninguém anotou para você.'
 }
 ];
 

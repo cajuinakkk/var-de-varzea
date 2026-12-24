@@ -95,9 +95,9 @@ const NOVOS = [
   ],
   bola: [[0, 22, 14]],
   fala: 'Você conta de novo, usando os dedos: o Baixada tem doze jogadores. Seu Valdir assobia olhando para uma nuvem.',
-  verdade: 'Jogador a mais: para o jogo, tira o décimo segundo e dá amarelo por entrar sem autorização. Paralisação: 1 minuto.',
+  verdade: 'Jogador a mais: para o jogo, tira o reserva a mais, dá amarelo por entrar sem autorização e recomeça com tiro livre direto. Paralisação: 1 minuto.',
   opcoes: [
-    { rot: 'Tirar o décimo segundo com amarelo', certo: 1, ef: [7, 7, 0, 0], texto: 'O décimo segundo sai. Era o motorista da van. Jogava melhor que quatro titulares.', manchete: 'Juiz sabe contar até doze e surpreende o Baixada', post: ['@van_do_baixada', 'foi meu sonho por três minutos. valeu a pena'] },
+    { rot: 'Tirar o décimo segundo com amarelo', certo: 1, ef: [7, 7, 0, 0], texto: 'O décimo segundo sai. Era um reserva, que também dirige a van. Jogava melhor que quatro titulares.', manchete: 'Juiz sabe contar até doze e surpreende o Baixada', post: ['@van_do_baixada', 'foi meu sonho por três minutos. valeu a pena'] },
     { rot: 'Deixar o Poeirão pôr mais um', ef: [-3, -4, 0, 4], texto: 'Fica doze contra doze. Depois treze contra treze. Você para isso quando entra uma avó.', manchete: 'Partida termina com vinte e sete em campo e uma avó', post: ['@memes_da_varzea', 'a dona Cida jogou MUITO'] },
     { rot: 'Expulsar um qualquer', ef: [-5, -6, 0, -4], texto: 'Você expulsa o goleiro. Sobram onze, nenhum deles goleiro.', manchete: 'Árbitro resolve conta e cria outra', post: ['@uniao_dos_goleiros', 'Era feriado. Era.'] },
     { rot: 'Fingir que não contou', ef: [-9, -8, -5, -3], parada: 0, gol: 'B', texto: 'O décimo segundo faz o gol, sozinho, porque ninguém estava marcando ele.', manchete: 'Gol do Baixada é de jogador que não existe', post: ['@poeirao_raiz', 'a súmula tem 11 nomes. o gol foi do 12.'] }

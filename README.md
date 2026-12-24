@@ -26,3 +26,5 @@ Abra `index.html` no navegador. Não há instalação nem etapa de build.
 O formato de um lance está explicado no topo de `lances.js`. Títulos de lance precisam ser únicos.
 
 Para mexer na dificuldade, edite `DIFICULDADES` no topo de `carreira.js`.
+
+As decisões certas foram conferidas com as [Regras do Jogo da IFAB](https://www.theifab.com/laws/latest/), edição 2026/27.

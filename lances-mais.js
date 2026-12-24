@@ -190,10 +190,10 @@ const MAIS = [
   ],
   bola: [[0, 43.6, .5]],
   fala: 'Marcão está de aliança. "Não sai, professor. Doze anos que não sai." A esposa observa da arquibancada, de braços cruzados.',
-  verdade: 'Nenhuma joia é permitida, nem coberta com esparadrapo: sai de campo e só volta sem ela. Paralisação: 1 minuto.',
+  verdade: 'Desde julho de 2026, acessório que não é perigoso pode, se estiver bem coberto. Ele sai, cobre e volta com a sua autorização. Paralisação: 1 minuto.',
   opcoes: [
-    { rot: 'Sai de campo e só volta sem ela', certo: 1, ef: [6, 5, 0, -2], texto: 'Sai com detergente da Dona Neide. Marcão olha o dedo branco como quem reencontra um amigo.', manchete: 'Aliança sai após doze anos; esposa pede súmula', post: ['@esposa_do_marcao', 'Estava olhando. Continuo olhando.'] },
-    { rot: 'Cobrir com esparadrapo', ef: [-3, -3, 0, 2], texto: 'O jeitinho clássico, proibido há anos. O esparadrapo cai no primeiro lateral.', manchete: 'Esparadrapo não segura joia nem argumento', post: ['@regra_na_unha', 'esparadrapo NÃO PODE. tá na regra 4. por favor.'] },
+    { rot: 'Sair, cobrir bem e voltar', certo: 1, ef: [6, 5, 0, 0], texto: 'Marcão volta com o dedo embrulhado como múmia. A esposa descruza um dos braços.', manchete: 'Aliança é coberta e casamento segue em campo', post: ['@regra_na_unha', 'MUDOU EM 2026 E ELE SABIA. coberto pode!!'] },
+    { rot: 'Só volta sem a aliança', ef: [-2, -2, 0, -3], texto: 'Era a regra até o meio de 2026. Vai detergente, vai óleo, vai o Marcão. A aliança não vai.', manchete: 'Juiz aplica regra vencida e zagueiro perde a pele do dedo', post: ['@esposa_do_marcao', 'Estava olhando. Continuo olhando.'] },
     { rot: 'Vermelho por aliança', ef: [-8, -4, 0, -4], texto: 'Marcão é expulso por ser casado. A torcida faz um minuto de silêncio.', manchete: 'Zagueiro é expulso por estado civil', post: ['@solteiros_da_vila', 'finalmente alguém do nosso lado'] },
     { rot: 'Dar os parabéns ao casal', ef: [-4, -6, 0, 7], parada: 0, texto: 'A esposa acena. No lance seguinte, a aliança arranha a testa do Gabirú, com as iniciais.', manchete: 'Atacante sai de campo com nome de casal na testa', post: ['@gabiru_9', 'tá escrito "Marcos e Sueli" aqui'] }
   ]
@@ -246,7 +246,7 @@ const MAIS = [
   ],
   bola: [[0, 15, 4], [3.4, 18.6, 2.2]],
   fala: 'Um chinelo acertou o Biluga na cobrança do lateral. Pé esquerdo, número 41. Um senhor pede da grade se dá para devolver.',
-  verdade: 'Objeto atirado: para o jogo, avisa os responsáveis pela segurança e relata na súmula. Paralisação: 1 minuto.',
+  verdade: 'Objeto que acerta jogador: o árbitro decide pela gravidade. Aqui, para o jogo, avisa os responsáveis pela segurança e relata na súmula. Paralisação: 1 minuto.',
   opcoes: [
     { rot: 'Parar, avisar e pôr na súmula', certo: 1, ef: [6, 5, 3, -2], texto: 'O chinelo é anexado à súmula, dentro de um saquinho. O dono assina como testemunha.', manchete: 'Chinelo 41 é protocolado; par segue foragido', post: ['@liga_municipal', 'Recebemos o chinelo. Pedimos o outro para perícia.'] },
     { rot: 'Devolver o chinelo', ef: [1, -5, 0, 3], texto: 'O senhor agradece, calça e arremessa de novo. Melhorou a pontaria.', manchete: 'Árbitro municia torcida adversária', post: ['@biluga_lateral', 'levei DUAS vezes do MESMO chinelo'] },
@@ -265,7 +265,7 @@ const MAIS = [
   ],
   bola: [[0, 26.8, 11], [2.6, 35.8, 13], [3.1, 40, 13.6, 1.6], [3.6, 41.4, 13.4, 0], [4, 43, 13.2, 0]],
   fala: 'Juninho chutou e a bola estourou no ar. A capa entrou voando no gol, devagar, como uma pizza. A câmara ficou.',
-  verdade: 'Bola estourou em jogo: para, troca a bola e recomeça com bola ao chão. Paralisação: 1 minuto.',
+  verdade: 'Bola estourou em jogo: para, troca a bola e recomeça com bola ao chão, para o goleiro, porque estourou na área dele. Paralisação: 1 minuto.',
   opcoes: [
     { rot: 'Trocar e dar bola ao chão', certo: 1, ef: [7, 6, 0, 0], texto: 'A bola reserva é de vôlei. Ninguém comenta. Joga-se melhor.', manchete: 'Bola morre em serviço e é velada no círculo central', post: ['@bola_oficial', '2009 - hoje. Três remendos, nenhum arrependimento.'] },
     { rot: 'Validar o gol', gol: 'A', favor: 'A', ef: [-8, -6, 0, -4], texto: 'Você confirma o gol de uma capa. O Baixada exige que se conte só a parte que entrou.', manchete: 'Setenta por cento de uma bola faz gol inteiro', post: ['@baixada_ate_morrer', 'entrou 70% da bola. dá 0,7 gol. FAÇAM A CONTA'] },
@@ -337,7 +337,7 @@ Object.assign(VARIANTES, {
     visao: ['Um pé, uma cabeça e uma dúvida.', 'O pé estava alto e o ala caiu. Se foi susto ou pancada, faltou ângulo.',
       'Você viu: a chuteira acertou a testa do ala. Dá para ler o número: 42.'],
     var: 'Pegou, professor, pegou! O barulho foi de porta de geladeira.',
-    cartao: 'amarelo', verdade: 'Pé alto com contato na cabeça: falta, tiro livre direto, e amarelo pela imprudência. Atendimento: 1 minuto.',
+    cartao: 'amarelo', verdade: 'Pé alto com contato na cabeça: falta, tiro livre direto, e amarelo pela entrada temerária. Atendimento: 1 minuto.',
     marcas: [
       { id: 'indireto', rot: 'Jogo perigoso, tiro indireto', meio: 1, favor: 'A', alvo: 'Biluga', texto: 'Era mais que perigoso, já tinha acontecido. O ala mostra o 42 na testa.', manchete: 'Lance "perigoso" deixa número de chuteira em atleta', post: ['@posto_de_saude', 'Perigoso seria antes. Isso aqui já é depois.'] },
       { id: 'direto', rot: 'Falta com contato', certo: 1, alvo: 'Biluga', texto: 'Biluga pede desculpas ao ala, ao time do ala e à testa.', manchete: 'Testa e chuteira se encontram em lance infeliz', post: ['@biluga_lateral', 'eu calço 42. agora ele também'] },
