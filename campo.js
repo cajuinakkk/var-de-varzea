@@ -110,7 +110,8 @@ const Campo = (() => {
     { base: '#2c4a26', fora: '#6a6a62', faixa: '#4b8a37', chao: '#549a3c', lista: '#4c9036', gasto: '#7a9a45', pontos: ['#47862f', '#68ad4b', '#3f7a2b'], tufos: 200, muro: ['Rádio Olavão AM', 'Café Trovão', 'Consórcio Já Vai', 'Tintas Arco', 'Gás'], lado: ['Café Trovão', 'Respeite o juiz', 'Colchões'], concreto: ['#a9a59c', '#8b8780', '#c4c0b6'] },
     { base: '#17351f', fora: '#33363f', faixa: '#2f8a45', chao: '#37a052', lista: '#309349', gasto: '#37a052', pontos: ['#2c8843', '#4ab565', '#287d3c'], tufos: 0, muro: ['Banco Oceânico', 'Aerolíneas Sul', 'Cerveja Monumento', 'Telefonia Global', 'Ovo'], lado: ['Banco Oceânico', 'Respect the ref', 'Pastel da Neide'], concreto: ['#4a5270', '#363d58', '#5f688a'] }
   ];
-  function monta(nivel = 0) {
+  let nivelAtual = 0;
+  function monta(nivel = nivelAtual) { nivelAtual = nivel;
     const K = TEMAS[nivel]; fundo = K.base;
     semente = 7;
     const c = nova(MW * 2, MH * 2), g = c.getContext('2d');

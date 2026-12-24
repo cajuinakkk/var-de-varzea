@@ -6,7 +6,6 @@ body{background:var(--azul);color:var(--cal);font:500 16px/1.45 Barlow,'Segoe UI
 #app{height:100%;display:grid;grid-template-columns:minmax(0,1fr) 400px}
 #campo{position:relative;overflow:hidden;background:#7c3a20}
 #tela{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;display:block}
-#logo{position:absolute;left:5%;bottom:6%;margin:0;font:400 clamp(76px,13vw,180px)/.68 var(--px);color:var(--amarelo);text-shadow:4px 4px 0 var(--tinta);pointer-events:none}
 #placar{position:absolute;top:12px;left:12px;display:flex;align-items:stretch;font:400 22px/1 var(--px);border:3px solid var(--tinta);background:var(--tinta);pointer-events:none}
 #placar>*{padding:8px 10px}
 #placar .a{background:var(--ca);color:var(--ta)}#placar .b{background:var(--cb);color:var(--tb)}
@@ -17,6 +16,31 @@ body{background:var(--azul);color:var(--cal);font:500 16px/1.45 Barlow,'Segoe UI
 #olho[data-q="0"]{color:#ff8a78}#olho[data-q="1"]{color:var(--amarelo)}#olho[data-q="2"]{color:#9df08a}
 #ajuda{top:70px;background:var(--cal);color:var(--tinta);width:max-content;max-width:92%;font-size:19px}
 
+/* abertura: campo em tela cheia, tudo no centro */
+#app.inicio{display:block;position:relative}
+.inicio #campo{position:absolute;inset:0}.inicio #campo::after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 62% 78% at 50% 54%,rgba(14,8,20,.5),rgba(14,8,20,.18) 60%,rgba(14,8,20,0))}
+.inicio #tela{cursor:pointer}
+.lendo #logo,.lendo #conta{display:none}.lendo.inicio #mesa{padding-top:clamp(20px,6vh,70px)}.lendo.inicio #painel{width:min(100%,620px)}.lendo #campo::after{background:rgba(14,8,20,.62)!important}
+.inicio #mesa{position:absolute;inset:0;background:none;border:0;display:grid;justify-items:center;align-content:start;padding:clamp(150px,30vh,270px) 16px 64px;pointer-events:none;z-index:2}
+.inicio #painel{flex:none;width:min(100%,460px);padding:0}.inicio #painel>*{pointer-events:auto}
+#logo{position:absolute;left:0;right:0;top:clamp(18px,6vh,64px);margin:0;z-index:2;text-align:center;font:400 clamp(66px,13.5vw,168px)/.74 var(--px);color:var(--amarelo);text-shadow:0 .035em 0 #c88f0c,.045em .075em 0 var(--tinta);pointer-events:none}
+#logo span{display:inline-block;animation:flutua 3.6s ease-in-out infinite}#logo span:nth-child(2){font-size:.52em;color:var(--cal);vertical-align:.16em;animation-delay:-1.2s}#logo span:nth-child(3){animation-delay:-2.2s}
+#logo.pula{animation:pula .5s}
+@keyframes flutua{50%{transform:translateY(-.05em) rotate(-.6deg)}}
+@keyframes pula{30%{transform:scale(1.07) rotate(-1.4deg)}60%{transform:scale(.98) rotate(.8deg)}}
+.menu{display:grid;gap:8px;text-align:center}.menu .op{margin:0;justify-content:center;text-align:center;font:400 25px/1 var(--px);transition:transform .12s}.menu .op:hover:not(:disabled){transform:translateY(-3px)}
+.menu .op span span{display:block;font:500 14px/1.25 Barlow,sans-serif;margin-top:3px}.menu .pri{font-size:34px;min-height:74px}
+.menu .par{display:grid;grid-template-columns:1fr 1fr;gap:8px}.menu .dif{gap:0;margin-top:4px}.menu .dif .op{min-height:44px;font-size:20px;background:rgba(19,44,112,.9);color:var(--cal)}.menu .dif .op[aria-pressed=true]{background:var(--cal);color:var(--tinta)}
+.menu .baixo .op{min-height:44px;font-size:20px;background:rgba(36,19,12,.82);color:var(--cal)}.menu .mini{margin:0!important;text-shadow:0 1px 3px #000}.menu h2{margin:0!important}
+.ajuda .papel{text-align:left;margin:0}.ajuda .chk{justify-content:center}
+#conta{position:absolute;left:0;right:0;bottom:52px;margin:0;z-index:2;text-align:center;font:400 19px/1.1 var(--px);color:var(--cal);text-shadow:0 2px 0 var(--tinta);pointer-events:none}
+#letreiro{position:absolute;left:0;right:0;bottom:0;z-index:3;display:flex;height:40px;background:var(--tinta);color:var(--cal);overflow:hidden;pointer-events:none}
+#letreiro b{flex:none;display:grid;place-items:center;padding:0 14px;background:var(--verm);font:400 19px/1 var(--px)}#letreiro span{flex:1;align-self:center;padding:0 14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#letreiro .entra{animation:entra .5s}@keyframes entra{from{transform:translateY(100%);opacity:0}}
+@media(max-width:560px){#logo{top:26px;font-size:clamp(76px,25vw,112px)}.inicio #mesa{padding-top:calc(clamp(76px,25vw,112px)*1.55 + 44px);padding-bottom:78px}#conta{display:none}#letreiro b{padding:0 10px}#letreiro span{white-space:normal;font-size:14px;line-height:1.15;padding:0 10px}.menu .op{font-size:22px;padding:8px 6px}.menu .pri{font-size:31px;min-height:66px}}
+@media(max-height:640px) and (min-width:561px){#logo{top:12px;font-size:92px}.inicio #mesa{padding-top:104px}#conta{display:none}}
+@media(prefers-reduced-motion:reduce){#logo span,#logo.pula,#letreiro .entra{animation:none}}
+
 /* mesa: parede de boteco, metade azul, rodapé escuro */
 #mesa{display:flex;flex-direction:column;background:var(--azul);border-left:6px solid var(--tinta);overflow-y:auto}
 #barras{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;padding:14px 16px;background:var(--azul2);position:sticky;top:0;z-index:2}
@@ -25,7 +49,6 @@ body{background:var(--azul);color:var(--cal);font:500 16px/1.45 Barlow,'Segoe UI
 .ico{width:44px;height:44px;object-fit:contain;flex:none}
 .gente{display:flex;align-items:flex-end;gap:14px;margin:0 0 12px}.gente h2{margin:0 0 6px!important}.gente p{margin:0!important}
 .foto{height:112px;max-width:45%;object-fit:contain;flex:none}
-#heroi{position:absolute;right:4%;bottom:5%;height:64%;max-width:44%;object-fit:contain;object-position:bottom right;pointer-events:none}
 #barras span{display:flex;justify-content:space-between}
 #barras i{display:block;height:10px;margin-top:4px;background:#0a1a48}
 #barras i::before{content:'';display:block;height:100%;width:var(--v);background:var(--cal);transition:width .5s}
@@ -96,7 +119,6 @@ button.item b{white-space:nowrap;font:400 24px/1 var(--px)}
   #barras{grid-template-columns:repeat(4,1fr);gap:8px;padding:8px 12px}
   #barras div{font-size:13px;padding-left:0;padding-top:28px}
   #barras .ico{width:26px;height:26px}
-  #heroi{height:70%;bottom:17%;right:2%}#logo{font-size:64px}
   .foto{height:92px}
   #painel{padding-top:14px}
   #painel h2{font-size:32px}

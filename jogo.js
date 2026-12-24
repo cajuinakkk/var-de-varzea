@@ -151,7 +151,7 @@ function enxerga(L, t) {
 
 /* ---------- laço ---------- */
 let W = 400, H = 300, esc = 2, nit = 2; // esc: css por unidade; nit: pixels reais por unidade
-const mede = () => { const r = tela.getBoundingClientRect(); esc = (r.width < 560 ? 1.4 : Math.max(2, r.width / 460)) * (fase === 'vestiario' ? (r.width < 560 ? 1.05 : 1.4) : 1); if (fase === 'vestiario') esc = Math.max(.9, Math.min(esc, r.height / 226)); W = Math.max(120, Math.round(r.width / esc)); H = Math.max(100, Math.round(r.height / esc)); nit = esc * Math.min(2, devicePixelRatio || 1); const pw = Math.round(W * nit), ph = Math.round(H * nit); if (tela.width !== pw) tela.width = pw; if (tela.height !== ph) tela.height = ph; };
+const mede = () => { const r = tela.getBoundingClientRect(); esc = (r.width < 560 ? 1.4 : Math.max(2, r.width / 460)) * (fase === 'vestiario' ? (r.width < 560 ? 1.05 : 1.4) : 1); if (fase === 'abertura') esc = r.width < 560 ? 1.5 : Math.max(2.1, Math.min(3, r.width / 520)); if (fase === 'vestiario') esc = Math.max(.9, Math.min(esc, r.height / 226)); W = Math.max(120, Math.round(r.width / esc)); H = Math.max(100, Math.round(r.height / esc)); nit = esc * Math.min(2, devicePixelRatio || 1); const pw = Math.round(W * nit), ph = Math.round(H * nit); if (tela.width !== pw) tela.width = pw; if (tela.height !== ph) tela.height = ph; };
 const olhoRO = new ResizeObserver(mede); olhoRO.observe(tela);
 let antes = 0;
 function quadro(agora) {
@@ -167,7 +167,7 @@ function quadro(agora) {
     if (L.apagao && t >= L.T && !blecaute) { blecaute = true; som('choque'); }
     if (t >= L.dur) decide();
   }
-  if (fase === 'acao') passoAcao(dt); if (fase === 'bairro') passoBairro(dt);
+  if (fase === 'abertura' && ini) passoInicio(dt); if (fase === 'acao') passoAcao(dt); if (fase === 'bairro') passoBairro(dt);
   if (fase === 'decisao' && prazo && !semTempo && !pausado) {
     resta -= dt; const b = $('#tempo'); if (b) { b.firstChild.style.width = Math.max(0, resta / prazo * 100) + '%'; b.classList.toggle('fim', resta < 5); }
     if (resta <= 0) { prazo = 0; estourou(); }
@@ -184,7 +184,7 @@ function move(dt) {
 }
 const surto = () => Math.max(0, Math.min(1, (52 - S.men) / 45));
 function pinta(L) {
-  if (fase === 'vestiario') return pintaVestiario(); if (fase === 'bairro') return pintaBairro();
+  if (fase === 'abertura') return ini && pintaInicio(); if (fase === 'vestiario') return pintaVestiario(); if (fase === 'bairro') return pintaBairro();
   const tt = fase === 'abertura' || fase === 'folga' ? relogio * .45 % 3 : t, atores = atoresEm(L, tt), bola = bolaEm(L, tt);
   const parado = fase === 'abertura' || fase === 'folga';
   for (const a of atores) if (poses[a.id]) a.pose = poses[a.id];
@@ -215,23 +215,86 @@ const atualiza = () => {
   $('#gols').textContent = `${S.a} x ${S.b}`; $('#relogio').textContent = lance().min + "'"; app.classList.toggle('surto', S.men < 25);
 };
 const muda = d => ATR.map(([k, n], i) => { const a = S[k], v = Math.round((d[i] || 0) * (d[i] > 0 ? D().ganho * (talento('pacto') ? 1.2 : 1) * (k === 'rep' && talento('fama') ? 1.15 : 1) : D().perda * (k === 'men' && talento('sangue') ? .75 : 1)) * (d[i] > 0 ? S.carreira ? 1.05 - a / 118 : 1.12 - a / 135 : S.carreira ? .95 + S.nivel * .15 : 1)); S[k] = Math.max(0, Math.min(100, a + v)); if (k === 'men' && S.men <= 0 && talento('reza') && !S.flags.rezou) { S.flags.rezou = 1; S.men = 25; } const r = S[k] - a; return r ? `<li class="${r > 0 ? 'p' : 'm'}">${n} ${r > 0 ? '+' : '−'}${Math.abs(r)}</li>` : ''; }).join('');
-const setaFase = f => { fase = f; $('#mudo').hidden = f === 'vestiario'; app.classList.toggle('rolando', f === 'rolando' || f === 'acao' || f === 'bairro' && !bai?.aberto); mede(); $('#olho').hidden = !(f === 'acao' || f === 'bairro' || f === 'rolando' && lance().foco); $('#ajuda').hidden = !(f === 'rolando' && S.i === 0 && !(S.sem > 1)); };
+const setaFase = f => { fase = f; const inicio = f === 'abertura'; app.classList.toggle('inicio', inicio); if (!inicio) app.classList.remove('lendo'); for (const q of ['#logo', '#letreiro', '#conta']) $(q).hidden = !inicio; $('#mudo').hidden = f === 'vestiario' || f === 'abertura'; app.classList.toggle('rolando', f === 'rolando' || f === 'acao' || f === 'bairro' && !bai?.aberto); mede(); $('#olho').hidden = !(f === 'acao' || f === 'bairro' || f === 'rolando' && lance().foco); $('#ajuda').hidden = !(f === 'rolando' && S.i === 0 && !(S.sem > 1)); };
 
-function abertura() {
-  S = novo(); preparaJogo(); setaFase('abertura'); $('#logo').hidden = $('#heroi').hidden = false; $('#heroi').src = Campo.retrato('J.vermelho'); $('#placar').hidden = $('#barras').hidden = true; app.classList.remove('surto'); blecaute = false; bando = null;
-  const f = guarda.le('var-finais', []), sv = guarda.le('var-carreira', null);
-  show(`<h2>Hoje o juiz é você</h2><p>O juiz titular sumiu na quinta-feira e ninguém quer falar sobre isso.</p>
-  <div class="dif" role="group" aria-label="Dificuldade">${Object.entries(DIFICULDADES).map(([k, x]) => `<button class="op" data-d="${k}" aria-pressed="${k === dif}">${x.nome}</button>`).join('')}</div><p class="mini" id="difdesc">${DIFICULDADES[dif].desc}</p>
-  ${sv ? `<button class="op pri" id="continua">Continuar carreira, semana ${sv.sem} (${(DIFICULDADES[sv.dif] || DIFICULDADES.varzea).nome})</button>` : ''}<button class="op ${sv ? '' : 'pri'}" id="carreira">Começar carreira${sv ? ' do zero' : ''}</button><button class="op" id="vai">Partida de várzea, 10 lances</button><button class="op" id="escolhe">Partida rápida: escolher os times</button>
-  <div class="papel"><p><b>Corra para ver de lado.</b> Longe, atrás ou com gente na frente, você só enxerga poeira.</p><p><b>Marque e dê o cartão certo.</b> Cada decisão mexe nos quatro atributos.</p><p><b>O VAR é o Cleitinho.</b> O celular dele vive com uns 3% de bateria: cada consulta gasta 1% e um minuto de jogo.</p><p><b>Guarde as paralisações na cabeça.</b> No fim, o acréscimo é com você.</p><p><b>Na carreira,</b> são seis semanas, do terrão às copas, com times sorteados. A cada jogo você aprende um talento e, entre um e outro, anda pelo bairro: trabalha, treina, faz compras e foge de torcedor.</p><p><b>Fique esperto:</b> tem jogador que corre atrás, torcida que joga chinelo e um cachorro ladrão.</p></div>
-  <label class="chk"><input type="checkbox" id="calma" ${semTempo ? 'checked' : ''}> Jogar sem cronômetro nas decisões</label>
-  <p class="mini">Finais descobertos: ${f.length} de 7${f.length ? ' (' + f.map(k => FINAIS[k]?.nome).filter(Boolean).join(', ') + ')' : ''}.</p>`,
-  { '[data-d]': b => { dif = b.dataset.d; guarda.poe('var-dificuldade', dif); som('clique'); painel.querySelectorAll('[data-d]').forEach(x => x.setAttribute('aria-pressed', x === b)); $('#difdesc').textContent = DIFICULDADES[dif].desc; }, '#vai': () => { som('apito'); S = novo(); preparaJogo(); chamada(); }, '#escolhe': () => { som('clique'); vestiario(); }, '#carreira': () => { som('apito'); S = novaCarreira(); convoca(); }, '#continua': () => { som('apito'); S = sv; retoma(); } });
+/* ---------- abertura: uma pelada que não acaba, com a bola na mão de quem olha ---------- */
+let ini = null, apitosIni = 0;
+const FALAS_INI = ['Foi na bola!', 'Eu nem encostei!', 'Olha o VAR!', 'Professor!!', 'Tá comprado!', 'Cadê o acréscimo?', 'Minha chuteira!', 'Foi teatro!', 'Isso é falta?', 'Vou falar com a minha mãe'];
+const MANCHETES_INI = sorteia([...LANCES, ...NOVOS, ...MAIS].flatMap(l => (l.marcas || l.opcoes || []).map(o => o.manchete)).filter(Boolean));
+function escalaInicio() { // sorteia dois clubes e põe todo mundo em campo
+  const [a, b] = sorteia(LIGAS[sorteia(['a', 'a', 'b', 'l'])[0]].ids), kits = uniformes(a, b); Campo.times(kits[0], kits[1]);
+  ini.nomes = [CLUBES[a].nome, CLUBES[b].nome]; ini.troca = 26;
+  ini.time = [a, b].flatMap((id, l) => sorteia([1, 2, 3, 4, 5]).slice(0, 4).map((n, i) => { const j = elenco(id)[n], g = (l * 4 + i) / 8 * 6.28; return { x: 22 + Math.cos(g) * 13, y: 14 + Math.sin(g) * 9, time: 'AB'[l], corpo: j.corpo, vis: j.vis, nome: j.nome, est: 'corre', t: 0, dir: 1, tipo: i, vx: 0, vy: 0, v: 5.4 + Math.random() * 1.4 }; }));
+}
+function comecaInicio() {
+  ini = { bola: { x: 22, y: 14, z: 0, vx: 6, vy: -4 }, juiz: { x: 22, y: 19, dir: 1, pose: 'corre', t: 0 }, cao: { x: 6, y: 24, dir: 1 }, mira: null, parado: 99, apito: 0, falas: [], obj: [], tremor: 0, luz: Math.random() * 60 };
+  Campo.monta(sorteia([0, 1, 2, 3])[0]); escalaInicio(); cam = Campo.iso(22, 13);
+}
+function apitaInicio(x, y) { // clique no campo: para tudo, cartão e reclamação
+  const c = ini; apitosIni++; som('apito'); c.apito = 1.5; c.juiz.pose = sorteia(['apito', 'amarelo', 'vermelho'])[0]; c.juiz.t = 1.5; c.tremor = calmo ? 0 : .3;
+  const p = [...c.time].sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y)); p[0].fala = sorteia(FALAS_INI)[0]; p[0].ft = 2.2; if (p[1] && Math.random() < .6) { p[1].fala = sorteia(FALAS_INI)[0]; p[1].ft = 1.8; }
+  if (Math.hypot(p[0].x - x, p[0].y - y) < 3) { p[0].est = 'cai'; p[0].t = 1.3; }
+  for (let i = 0; i < 2; i++) c.obj.push({ img: sorteia(ARREMESSOS)[0], ax: x + (Math.random() - .5) * 6, ay: y + (Math.random() - .5) * 6, t: -Math.random() * .5 });
+  $('#logo').classList.remove('pula'); void $('#logo').offsetWidth; $('#logo').classList.add('pula'); const n = $('#conta'); if (n) n.textContent = apitosIni === 1 ? 'Primeiro apito. Já tem gente reclamando.' : apitosIni < 10 ? `${apitosIni} apitos. O jogo mal começou.` : apitosIni < 25 ? `${apitosIni} apitos. A torcida pede calma.` : `${apitosIni} apitos. Você leva jeito para isso.`;
+}
+function passoInicio(dt) {
+  const c = ini, b = c.bola; if (!c) return; c.luz += dt; c.troca -= dt; c.parado += dt; c.apito = Math.max(0, c.apito - dt); c.tremor = Math.max(0, c.tremor - dt); festa = c.apito > 0 ? .1 : festa;
+  if (c.troca <= 0 && !c.apito) { escalaInicio(); som_('apito'); }
+  if (c.mira && c.parado < 4) { const dx = c.mira[0] - b.x, dy = c.mira[1] - b.y, d = Math.hypot(dx, dy); b.vx = dx * 5; b.vy = dy * 5; const m = Math.hypot(b.vx, b.vy); if (m > 24) { b.vx *= 24 / m; b.vy *= 24 / m; } b.z = Math.max(0, b.z + (Math.min(1.4, d * .25) - b.z) * dt * 6); }
+  else { b.vx *= 1 - .5 * dt; b.vy *= 1 - .5 * dt; b.z = Math.max(0, b.z - 3 * dt); }
+  if (c.apito > 1.1) { b.vx *= .9; b.vy *= .9; }
+  b.x += b.vx * dt; b.y += b.vy * dt; for (const [e, v, a, z] of [['x', 'vx', 1, 43], ['y', 'vy', 1, 27]]) { if (b[e] < a) { b[e] = a; b[v] = Math.abs(b[v]) * .8; } if (b[e] > z) { b[e] = z; b[v] = -Math.abs(b[v]) * .8; } }
+  const perto = [...c.time].sort((p, q) => Math.hypot(p.x - b.x, p.y - b.y) - Math.hypot(q.x - b.x, q.y - b.y));
+  c.time.forEach((p, i) => {
+    p.ft = Math.max(0, (p.ft || 0) - dt); p.t -= dt; const dx = b.x - p.x, dy = b.y - p.y, d = Math.hypot(dx, dy) || 1, ordem = perto.indexOf(p);
+    if (p.est === 'bote') { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 1 - 2 * dt; p.vy *= 1 - 2 * dt; if (p.t <= 0) p.est = 'corre'; }
+    else if (p.est === 'cai' || c.apito > 0) { if (p.est === 'cai' && p.t <= 0) p.est = 'corre'; }
+    else if (ordem < 4) { // caça a bola, sem empilhar
+      let vx = dx / d, vy = dy / d; for (const q of c.time) if (q !== p) { const ex = p.x - q.x, ey = p.y - q.y, e = Math.hypot(ex, ey) || 1; if (e < 2.4) { vx += ex / e * (2.4 - e); vy += ey / e * (2.4 - e); } }
+      const m = Math.hypot(vx, vy) || 1; p.x += vx / m * p.v * dt; p.y += vy / m * p.v * dt; if (Math.abs(dx - dy) > .4) p.dir = dx - dy > 0 ? 1 : -1;
+      if (d < 1.3 && p.t <= 0) { p.t = .5; if (c.parado > 4) { c.lado = -(c.lado || 1); const L = c.lado * (7 + Math.random() * 4), k = (Math.random() - .5) * 9; b.vx = (22 + L + k - b.x) * .95; b.vy = (14 - L + k - b.y) * .95; b.z = 1.2; } }
+      if (d < 4.5 && d > 2 && p.t < -1.5 && Math.random() < dt * .5) { p.est = 'bote'; p.t = .8; p.vx = dx / d * 12; p.vy = dy / d * 12; const v = perto.find(q => q !== p && q.time !== p.time && Math.hypot(q.x - p.x, q.y - p.y) < 3.6); if (v) { v.est = 'cai'; v.t = 1.2; v.fala = sorteia(FALAS_INI)[0]; v.ft = 1.4; } }
+    } else { const g = i / 8 * 6.28 + relogio * .15, tx = 22 + Math.cos(g) * 14, ty = 14 + Math.sin(g) * 9, ex = tx - p.x, ey = ty - p.y, e = Math.hypot(ex, ey) || 1; p.x += ex / e * Math.min(e, 3) * dt; p.y += ey / e * Math.min(e, 3) * dt; if (Math.abs(ex - ey) > .4) p.dir = ex - ey > 0 ? 1 : -1; }
+  });
+  const j = c.juiz; j.t -= dt; const jx = b.x - 4 - j.x, jy = b.y + 3 - j.y, jd = Math.hypot(jx, jy) || 1; if (j.t <= 0) { j.pose = jd > .8 ? 'corre' : 'para'; if (jd > .8) { j.x += jx / jd * Math.min(8, jd * 1.6) * dt; j.y += jy / jd * Math.min(8, jd * 1.6) * dt; if (Math.abs(jx - jy) > .4) j.dir = jx - jy > 0 ? 1 : -1; } }
+  const z = c.cao, zx = b.x + 5 - z.x, zy = b.y + 4 - z.y, zd = Math.hypot(zx, zy) || 1; z.corre = zd > 2; if (z.corre) { z.x += zx / zd * 6 * dt; z.y += zy / zd * 6 * dt; z.dir = zx - zy > 0 ? 1 : -1; }
+  c.obj = c.obj.filter(o => (o.t += dt) < 2.6);
+}
+const som_ = () => {}; // troca de times em silêncio
+function pintaInicio() {
+  const c = ini, q = i => Math.floor(relogio * 10 + i) % 4, atores = c.time.map((p, i) => ({ ...p, pose: c.apito > .2 && p.est === 'corre' ? (i % 2 ? 'bracos' : 'para') : { corre: 'corre', bote: 'carrinho', cai: 'cai' }[p.est], q: q(i), nome: null, poeira: p.est === 'bote' ? .4 : 0 }));
+  atores.push({ juiz: 1, x: c.juiz.x, y: c.juiz.y, time: 'J', pose: c.juiz.pose, dir: c.juiz.dir, tipo: 1, q: q(0) }, { x: c.cao.x, y: c.cao.y, time: 'C', pose: c.cao.corre ? 'corre' : 'senta', dir: c.cao.dir, tipo: 0, q: q(3) });
+  for (const [x, l] of [[1.2, 0], [42.8, 1]]) atores.push({ x, y: 14 + (c.bola.y - 14) * .18, time: 'G', pose: 'para', dir: l ? -1 : 1, tipo: 2 + l, q: 0 });
+  const [bx, by] = Campo.iso(c.bola.x, c.bola.y), [mx, my] = Campo.iso(22, 13), alvoX = mx + (bx - mx) * .3, alvoY = my + (by - my) * .3; cam[0] += (alvoX - cam[0]) * .05; cam[1] += (alvoY - cam[1]) * .05;
+  const treme = c.tremor > 0 ? Math.sin(relogio * 90) * 3 : 0, ciclo = (c.luz % 80) / 80, noite = ciclo < .3 ? 0 : ciclo < .5 ? (ciclo - .3) * 2.2 : ciclo < .85 ? .62 : Math.max(0, .44 - (ciclo - .85) * 3);
+  const obj = c.obj.filter(o => o.t > 0).map(o => { const f = Math.min(1, o.t / 1.1); return { img: o.img, x: o.ax, y: -4 + (o.ay + 4) * f, z: 5 * (1 - f) + Math.sin(f * Math.PI) * 5, dir: Math.floor(o.t * 7) % 2 && f < 1 ? 1 : -1 }; });
+  Campo.desenha(ctx, W, H, { atores, bola: c.bola, cam: [cam[0] + treme, cam[1]], t: relogio, festa: c.apito > 0, noite, surto: 0, objetos: obj }, nit);
+  ctx.setTransform(nit, 0, 0, nit, 0, 0); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '400 13px "Jersey 10", monospace';
+  for (const p of c.time) if (p.ft > 0) { const [x, y] = Campo.iso(p.x, p.y), X = W / 2 - cam[0] + x, Y = H / 2 - cam[1] + y - 62, w = ctx.measureText(p.fala).width + 12; ctx.fillStyle = '#24130c'; ctx.fillRect(X - w / 2 - 1.6, Y - 9.6, w + 3.2, 19.2); ctx.beginPath(); ctx.moveTo(X - 5, Y + 8); ctx.lineTo(X + 5, Y + 8); ctx.lineTo(X, Y + 16); ctx.fill(); ctx.fillStyle = '#fff6e6'; ctx.fillRect(X - w / 2, Y - 8, w, 16); ctx.fillStyle = '#24130c'; ctx.fillText(p.fala, X, Y + .5); }
+}
+function comoJogar() {
+  app.classList.add('lendo');
+  show(`<div class="menu ajuda"><h2>Como jogar</h2><div class="papel"><p><b>Corra para ver de lado.</b> Longe, atrás ou com gente na frente, você só enxerga poeira.</p><p><b>Marque e dê o cartão certo.</b> Cada decisão mexe nos quatro atributos.</p><p><b>O VAR é o Cleitinho.</b> O celular dele vive com uns 3% de bateria: cada consulta gasta 1% e um minuto de jogo.</p><p><b>Guarde as paralisações na cabeça.</b> No fim, o acréscimo é com você.</p><p><b>Na carreira,</b> são seis semanas, do terrão às copas, com times sorteados. A cada jogo você aprende um talento e, entre um e outro, anda pelo bairro: trabalha, treina, faz compras e foge de torcedor.</p><p><b>Fique esperto:</b> tem jogador que corre atrás, torcida que joga chinelo e um cachorro ladrão.</p></div>
+  <label class="chk"><input type="checkbox" id="calma" ${semTempo ? 'checked' : ''}> Jogar sem cronômetro nas decisões</label><button class="op pri" id="volta0">Voltar</button></div>`, { '#volta0': () => { som('clique'); menuInicio(); } });
   $('#calma').addEventListener('change', e => { semTempo = e.target.checked; guarda.poe('var-sem-tempo', semTempo); });
 }
+function menuInicio() {
+  app.classList.remove('lendo');
+  const f = guarda.le('var-finais', []), sv = guarda.le('var-carreira', null), op = (id, t, d, c = '') => `<button class="op ${c}" id="${id}"><span>${t}<span>${d}</span></span></button>`;
+  show(`<div class="menu">${sv ? op('continua', 'Continuar carreira', `Semana ${sv.sem}, ${(DIFICULDADES[sv.dif] || DIFICULDADES.varzea).nome}`, 'pri') : ''}${op('carreira', sv ? 'Nova carreira' : 'Começar carreira', 'Seis semanas, do terrão às copas', sv ? '' : 'pri')}<div class="par">${op('escolhe', 'Partida rápida', 'Escolha os times')}${op('vai', 'Partida de várzea', '10 lances')}</div>
+  <div class="dif" role="group" aria-label="Dificuldade">${Object.entries(DIFICULDADES).map(([k, x]) => `<button class="op" data-d="${k}" aria-pressed="${k === dif}">${x.nome}</button>`).join('')}</div><p class="mini" id="difdesc">${DIFICULDADES[dif].desc}</p>
+  <div class="par baixo"><button class="op" id="ajuda0">Como jogar</button><button class="op" id="som0">${mudo ? 'Ligar o som' : 'Desligar o som'}</button></div><p class="mini">Finais descobertos: ${f.length} de 7${f.length ? ' (' + f.map(k => FINAIS[k]?.nome).filter(Boolean).join(', ') + ')' : ''}</p></div>`,
+  { '[data-d]': b => { dif = b.dataset.d; guarda.poe('var-dificuldade', dif); som('clique'); painel.querySelectorAll('[data-d]').forEach(x => x.setAttribute('aria-pressed', x === b)); $('#difdesc').textContent = DIFICULDADES[dif].desc; },
+    '#vai': () => { som('apito'); S = novo(); preparaJogo(); chamada(); }, '#escolhe': () => { som('clique'); vestiario(); }, '#carreira': () => { som('apito'); S = novaCarreira(); convoca(); }, '#continua': () => { som('apito'); S = sv; retoma(); },
+    '#ajuda0': () => { som('clique'); comoJogar(); }, '#som0': b => { $('#mudo').click(); b.textContent = mudo ? 'Ligar o som' : 'Desligar o som'; } });
+}
+function abertura() {
+  S = novo(); preparaJogo(); bando = null; blecaute = false; checkpoint = null; $('#placar').hidden = $('#barras').hidden = true; app.classList.remove('surto'); setaFase('abertura'); comecaInicio(); menuInicio();
+}
+let manchete = 0; setInterval(() => { if (fase !== 'abertura') return; const m = $('#manchete'); m.textContent = MANCHETES_INI[++manchete % MANCHETES_INI.length]; m.classList.remove('entra'); void m.offsetWidth; m.classList.add('entra'); }, 5200);
 function chamada() {
   const L = lance(); checkpoint = JSON.parse(JSON.stringify(S));
-  setaFase('chamada'); $('#logo').hidden = $('#heroi').hidden = true; $('#placar').hidden = $('#barras').hidden = false;
+  setaFase('chamada');  $('#placar').hidden = $('#barras').hidden = false;
   t = 0; viu = 0; visao = 0; alvo = null; bando = null; blecaute = false; gesto = 'para'; poses = {}; juiz = { x: L.ref[0], y: L.ref[1], dir: 1, anda: false }; atualiza();
   show(`<p class="mini">${S.carreira ? NIVEIS[S.nivel].nome + ', semana ' + S.sem + '. ' : ''}Lance ${S.i + 1} de ${jogo.length}</p><h2>${L.titulo}</h2><p>${L.chamada}</p>${L.modo === 'linha' ? `<div class="papel"><p>${L.dicaLinha || 'Para ver impedimento, fique na mesma linha do último zagueiro até a hora do passe.'}</p></div>` : ''}<button class="op pri" id="rola">Rolar a bola</button>`, { '#rola': () => { som('clique'); teclas.clear(); setaFase('rolando'); show(`<h2>${L.foco ? 'Corra!' : 'Fique de olho'}</h2><p>${L.foco ? (L.dicaLinha ? 'Vá até a linha de fundo.' : L.modo === 'linha' ? 'Acompanhe a linha da zaga.' : 'Chegue perto e olhe a jogada de lado.') : 'Alguma coisa vai acontecer.'}</p>`, {}); } });
   if (S.carreira) { guardaCarreira('chamada'); if (!L.acrescimo) marcaVisto(S.lista[S.i][0]); }
@@ -445,7 +508,7 @@ function camisa(k) { // miniatura do uniforme para a lista
 }
 function mostraTimes() { const [A, B, res] = uniformes(...escolha.ids); S = { ...novo(), real: [...escolha.ids], nivel: escolha.campo, times: escolha.ids.map(i => CLUBES[i].nome), lista: [] }; Campo.times(A, B); Campo.monta(escolha.campo); return res; }
 function vestiario() {
-  const reserva = mostraTimes(); setaFase('vestiario'); $('#logo').hidden = $('#heroi').hidden = $('#placar').hidden = $('#barras').hidden = true; bando = null; blecaute = false; app.classList.remove('surto'); guarda.poe('var-escolha', escolha);
+  const reserva = mostraTimes(); setaFase('vestiario'); $('#placar').hidden = $('#barras').hidden = true; bando = null; blecaute = false; app.classList.remove('surto'); guarda.poe('var-escolha', escolha);
   const craques = i => elenco(escolha.ids[i]).map(j => j.nome).join(', '), L = LIGAS[escolha.liga], ordem = [...L.ids].sort((a, b) => CLUBES[a].nome.localeCompare(CLUBES[b].nome, 'pt'));
   show(`<h2>Escolha o jogo</h2><div class="duelo" role="group" aria-label="Vaga que você está escolhendo">${[0, 1].map(i => `<button data-vaga="${i}" aria-pressed="${escolha.vaga === i}"><img src="${camisa(i && reserva ? uniformes(...escolha.ids)[1] : CLUBES[escolha.ids[i]])}" alt=""><b>${CLUBES[escolha.ids[i]].nome}</b><span>${i ? 'Visitante' : 'Mandante'}${i && reserva ? ', de reserva' : ''}</span></button>`).join('')}</div>
   <button class="op pri" id="joga">Apitar este jogo</button>
@@ -475,7 +538,7 @@ function pintaVestiario() { // os dois times perfilados, cada um se aquecendo no
 /* ---------- carreira ---------- */
 const guardaCarreira = passo => { S.passo = passo; checkpoint = structuredClone(S); guarda.poe('var-carreira', checkpoint); };
 function retoma() { const p = { convoca, talentos, bairro, recado: bairro, loja: bairro, chamada }[S.passo] || convoca; if (S.lista.length) preparaJogo(); p(); }
-const folga = () => { setaFase('folga'); $('#logo').hidden = $('#heroi').hidden = true; $('#barras').hidden = false; $('#placar').hidden = true; bando = null; blecaute = false; atualiza(); };
+const folga = () => { setaFase('folga');  $('#barras').hidden = false; $('#placar').hidden = true; bando = null; blecaute = false; atualiza(); };
 const custo = n => Math.round(((ALUGUEL + n * 70) * D().custo - (talento('marmita') ? 40 : 0)) / 5) * 5;
 const grana = () => `<p class="grana"><span>Semana ${S.sem} de ${SEMANAS}</span><b>${reais(S.din)}</b></p>`;
 const resumo = () => ({ a: S.a, b: S.b, t: [...S.times], n: S.nivel, ok: S.log.filter(l => l.ok === 2).length, de: S.lista.length });
@@ -608,10 +671,14 @@ addEventListener('keyup', e => teclas.delete(nomeTecla(e))); addEventListener('b
 const mira = e => { if (fase !== 'rolando' && fase !== 'acao' && !(fase === 'bairro' && !bai.aberto)) return; const r = tela.getBoundingClientRect(); alvo = Campo.inv((e.clientX - r.left) / esc - W / 2 + cam[0], (e.clientY - r.top) / esc - H / 2 + cam[1]); };
 tela.addEventListener('pointerdown', e => { tela.setPointerCapture(e.pointerId); mira(e); });
 tela.addEventListener('pointermove', e => { if (e.buttons) mira(e); });
+// na abertura a bola segue o ponteiro, mesmo por cima do menu
+const noCampo = e => { const r = tela.getBoundingClientRect(); return Campo.inv((e.clientX - r.left) / esc - W / 2 + cam[0], (e.clientY - r.top) / esc - H / 2 + cam[1]); };
+addEventListener('pointermove', e => { if (fase !== 'abertura' || !ini) return; const [x, y] = noCampo(e); ini.mira = [Math.min(43, Math.max(1, x)), Math.min(27, Math.max(1, y))]; ini.parado = 0; });
+tela.addEventListener('pointerdown', e => { if (fase !== 'abertura' || !ini) return; const [x, y] = noCampo(e); ini.mira = [Math.min(43, Math.max(1, x)), Math.min(27, Math.max(1, y))]; ini.parado = 0; apitaInicio(x, y); });
 $('#mudo').addEventListener('click', e => { mudo = !mudo; e.target.textContent = mudo ? 'Som desligado' : 'Som ligado'; e.target.setAttribute('aria-pressed', mudo); });
 
 const boot = d => { if (d?.S) { S = d.S; if (S.carreira) retoma(); else { S.lista?.length ? preparaJogo() : (S = novo(), preparaJogo()); chamada(); } } else abertura(); };
-S.lista && preparaJogo(); document.fonts?.load('400 19px "Jersey 10"').then(() => Campo.monta(S.nivel)).catch(() => {});
+S.lista && preparaJogo(); document.fonts?.load('400 19px "Jersey 10"').then(() => Campo.monta()).catch(() => {});
 mede();
 Campo.pronto.then(() => {
 Campo.monta(S.nivel);
