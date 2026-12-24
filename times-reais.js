@@ -192,25 +192,31 @@ lon|Koslinsky 0cG|Iago Lincôm 2pG|Rafa Monteirão 1p|João Taverna 1p|Iago Tele
 pon|Vini Ferrári 1cG|Gabriel Cará 2pG|Danilo Barcelona 1cb|Élviz Presley 1pb|Davi da Hora 2p|Brandãozão 2pG
 sbe|Alex Asas 1gbG|Gemerson 3pG|Pará Pará 2p|Lucas Fernandão 1p|Pedrinho Pá 1p|Fabrício Danone 2pb
 ath|Luan Pólen 1cG|Lucas Beleza 1pG|Douglas Silvo 2p|Jota Jota 1p|Ian Lucro 2p|Max Mínimo 2pG
-boc|-|-|-|Paredón 0cb|Ascacíbar 0l|Merentião 0cb
-rvp|-|-|-|Almadinha 0c|Correinha 1p|Driblussi 0cb
-ros|-|-|-|Di Maravilha 0p|-|Copette 0cbG
+boc|Monteiro Luva 2pG|Di Lolo 0cG|Lauta Brancão 0c|Paredón 0cb|Vila Velha 3p|Merentião 0cb
+rvp|Beltranco 0cG|Ota-Mendes 0pbG|Acunhado 0cb|Almadinha 0c|Correinha 1p|Driblussi 0cb
+ros|Vérner Erro 0lG|Avilão 1pG|Coronel Sargento 1p|Di Maravilha 0p|Campássio 3p|Copette 0cbG
 edl|Musleira 0gb|-|-|-|-|-
 lan|-|-|-|Marcelim Moreno 0c|Toto Sálvia 0cb|-
 riv|-|-|-|-|-|Arcebispo 1pG
-uca|-|Gary Medalha 1pf|-|-|-|Zampedrada 0cbG
-pen|-|-|-|Léo Canhotinha 0c|-|Arezão 0cG
-cer|-|-|-|-|Iturbinho 0p|Vegetal 0gG
-jun|-|-|-|-|Teo Gutinho 2pb|Luís Murão 2pG
+uca|Bernedão 0cG|Gary Medalha 1pf|-|-|Montes e Vales 1p|Zampedrada 0cbG
+pen|Uóchinton Guerra 0pbG|Maxi Oliveirão 1pG|-|Léo Canhotinha 0c|Abel Pipoca 2kb|Arezão 0cG
+cer|Rofô 0cG|Velasquinho 1pG|Chaparrito 1p|Piris da Moto 1pb|Iturbinho 0p|Vegetal 0gG
+jun|Silveirão 0cG|Penha Dura 3pG|Suarinho 3p|Rio Abaixo 2p|Teo Gutinho 2pb|Luís Murão 2pG
 sfe|-|-|-|-|-|Rodaléguas 3pG
 cri2|-|-|-|Iotubo 1p|-|Pirata Barquinho 0cb
-uni|-|-|-|-|Andy Polar 2p|Edinho Floris 1p
-ali|-|-|-|-|-|Érique Castelo 3p
+uni|Romerito 1cG|Riverão 1pG|Andy Polar 2p|Conchinha 1p|Edinho Floris 1p|Valerão 1pG
+ali|Duartão 1cG|-|-|-|Érique Castelo 3p|Girótti Tudo 0cG
 bol|Carlos Lâmpada 0cG|-|-|-|-|-
 ldu|-|Ricardo A-Dez 3pG|-|-|-|-
 lib|-|-|-|-|-|Melgarrejo 1pb
 idv|-|-|-|-|-|Carlos Gonzalão 1pG
 dim|-|-|-|-|-|Frisbizão 0lG
+nac|Luís Me Ria 3pG|Coutchão 0cG|Anchietinha 1p|Bógio Uógui 0cb|-|Maxi Gomão 0pbG
+oli|Olveirão 0cG|-|Tim Pênalti 0c|-|-|-
+uch|Castelão 1cG|-|-|Arranguinho 1pb|Assadinho 0c|Edu Vargão 1p
+bar|Contrera Tudo 1pG|-|Byron Poeta 3p|-|-|-
+anl|-|-|-|Jaime Rodrigues 1c|Marlos Moreninho 2p|-
+mil|-|-|-|-|-|Falcão Grisalho 1gb
 `.trim().split('\n').map(l => { const [id, ...js] = l.split('|'); return [id, js]; }));
 
 /* Para completar elencos sem craque conhecido: nomes inventados, com sotaque local. */

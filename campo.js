@@ -15,7 +15,7 @@ const Campo = (() => {
   const doBairro = (T, lado) => { const seg = T[1] !== T[0] ? T[1] : T[3]; return { id: T.join() + lado, p: lado === 'A' ? 'risca' : 'cinta', c1: T[0], c2: T[3], c3: T[3], calcao: T[1], meia: seg }; };
   const times = (a, b) => { KIT.A = a.p ? a : doBairro(TIMES[a], 'A'); KIT.B = b.p ? b : doBairro(TIMES[b], 'B'); cache = {}; };
   // unidades do mundo por pixel da folha original
-  const TAM = { M: .112, C: .098, K: .22, P: .132, T: .138, 'o.bola': .062, 'o.murcha': .075, 'o.isopor': .1, 'o.chinelo': .08, 'o.raio': .3, 'o.banco': .19, 'o.pastel': .18, 'o.torre': .3, 'o.caixa': .11, 'o.escanteio': .13, 'o.alambrado': .15, 'o.muro': .17 };
+  const TAM = { i: .15, S: .142, M: .112, C: .098, K: .22, P: .132, T: .138, 'o.bola': .062, 'o.murcha': .075, 'o.isopor': .1, 'o.chinelo': .08, 'o.raio': .3, 'o.banco': .19, 'o.pastel': .18, 'o.torre': .3, 'o.caixa': .11, 'o.escanteio': .13, 'o.alambrado': .15, 'o.muro': .17 };
   const tam = n => TAM[n] || TAM[n[0]] || .142;
   const VIRADO = new Set(['C.bola', 'C.senta', 'K.para', 'T.mega', 'V.bateria', 'S.corre0']); // desenhados olhando para a esquerda
   const TONS = [[1, 1, 1], [.84, .78, .74], [.66, .57, .52], [.48, .4, .37]];
@@ -187,6 +187,10 @@ const Campo = (() => {
       const [a, b] = iso(...c.mira.de), [d, e] = iso(...c.mira.para); ctx.fillStyle = ['#ff6a55', '#ffcd2b', '#9df08a'][c.mira.q];
       const n = Math.hypot(d - a, e - b) / 7; for (let i = 1; i < n; i++) { const f = (i + (c.t * 3 % 1)) / n; if (f < 1) ctx.fillRect(Math.round(cx + a + (d - a) * f), Math.round(cy + b + (e - b) * f), 3, 2); }
     }
+    for (const o of c.sombras || []) { // onde os objetos vão cair
+      const [x, y] = iso(o.x, o.y), R = 9 + (1 - o.f) * 16; ctx.fillStyle = o.bom ? `rgba(157,240,138,${.2 + o.f * .4})` : `rgba(20,4,2,${.18 + o.f * .42})`; ctx.beginPath(); ctx.ellipse(cx + x, cy + y, 13, 6.5, 0, 0, 7); ctx.fill();
+      ctx.strokeStyle = o.bom ? '#9df08a' : '#ff6a55'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(cx + x, cy + y, R, R / 2, 0, 0, 7); ctx.stroke();
+    }
     const bz = c.bola, bola = { bola: 1, x: bz.x, y: bz.y }, naMao = c.atores.some(a => SEGURA.has(nomeDe(a.corpo || a.time, a.pose, a.q, a.tipo)) && Math.hypot(a.x - bz.x, a.y - bz.y) < 2);
     const coisas = [...ENFEITES, ...(c.objetos || [])].map(o => ({ ...o, coisa: 1 }));
     for (const a of [...c.atores, ...coisas, ...(naMao ? [] : [bola])].sort((p, q) => p.x + p.y - q.x - q.y)) {
@@ -210,7 +214,7 @@ const Campo = (() => {
       e.fillStyle = c.apagao ? 'rgba(4,4,14,.95)' : c.noite < .5 ? `rgba(196,58,70,${c.noite * .55})` : `rgba(14,14,58,${.3 + c.noite * .36})`; e.fillRect(0, 0, W, H);
       e.globalCompositeOperation = 'destination-out';
       const luz = (x, y, r, f) => { const gr = e.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(0,0,0,${f})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); e.fillStyle = gr; e.fillRect(x - r, y - r, r * 2, r * 2); };
-      if (c.apagao) { const j = c.atores.find(a => a.juiz); if (j) { const [x, y] = iso(j.x, j.y); luz(cx + x, cy + y - 10, 62, .85); } torcida.forEach((p, i) => { if (i % 9 === 0) { const [x, y] = iso(p.x, p.y, 2); luz(cx + x, cy + y, 9, .9); } }); }
+      if (c.apagao) { const j = c.atores.find(a => a.juiz); if (j) { const [x, y] = iso(j.x, j.y); luz(cx + x, cy + y - 10, 62, .85); } for (const o of c.objetos || []) if (o.brilho) { const [x, y] = iso(o.x, o.y); luz(cx + x, cy + y - 8, 26, .9); } torcida.forEach((p, i) => { if (i % 9 === 0) { const [x, y] = iso(p.x, p.y, 2); luz(cx + x, cy + y, 9, .9); } }); }
       else if (c.noite >= .5) { for (const [x, y] of [[8, 7], [22, 9], [36, 7], [8, 21], [30, 20]]) { const [a, b] = iso(x, y); luz(cx + a, cy + b, 190, .5); } for (const [x, y] of POSTES) { const [a, b] = iso(x, y); luz(cx + a, cy + b - 95, 34, 1); } }
       ctx.drawImage(escuro, 0, 0);
     }

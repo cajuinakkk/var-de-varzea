@@ -8,7 +8,7 @@ const DIFICULDADES = {
   classico: { nome: 'Clássico', desc: 'Relógio curto, um VAR a menos, contas mais caras. O medidor não diz o que há de errado com a sua posição.', tempo: .65, visao: .87, perda: 1.2, ganho: .92, custo: 1.2, bat: -1, dica: 0 }
 };
 const SEMANAS = 6, ALUGUEL = 110;
-// camisa, calção, sombra, detalhe, cor do texto no placar. frio = joga como time A, quente = time B
+// camisa, calção, sombra, detalhe, cor do texto no placar
 const TIMES = {
   'Poeirão': ['#2f6be0', '#f7f4ea', '#1b3f9c', '#f7f4ea', '#fff'], 'Tijolinho': ['#7a3fb0', '#f7f4ea', '#55277f', '#ffcd2b', '#fff'],
   'Baixada': ['#ffcd2b', '#1c6b3c', '#c88f0c', '#1c6b3c', '#24130c'], 'Botecão': ['#f7f4ea', '#d9281e', '#cdbf9f', '#d9281e', '#24130c'],
@@ -18,11 +18,11 @@ const TIMES = {
   'Usineiro': ['#d9281e', '#f7f4ea', '#8f150e', '#f7f4ea', '#fff'], 'Garimpo': ['#ffcd2b', '#24130c', '#c88f0c', '#24130c', '#24130c'],
   'Ultramar': ['#16306e', '#16306e', '#0c1d47', '#ffcd2b', '#fff'], 'Fronteira': ['#f7f4ea', '#f7f4ea', '#cdbf9f', '#d9281e', '#24130c']
 };
-const NIVEIS = [
-  { nome: 'Torneio do Bairro', local: 'Terrão da Dona Neide', rep: 0, cache: 90, frio: ['Poeirão', 'Tijolinho'], quente: ['Baixada', 'Botecão'], texto: 'Paga em dinheiro vivo, parte dele em moeda.' },
-  { nome: 'Campeonato Municipal', local: 'Campo da Prefeitura', rep: 40, cache: 170, frio: ['Trilho', 'Ferrolho'], quente: ['Morro Alto', 'Canavial'], texto: 'Tem grama em alguns lugares e vereador em todos.' },
-  { nome: 'Estadual, Série C', local: 'Estádio Olavão', rep: 58, cache: 300, frio: ['Intervila', 'Rodoviário'], quente: ['Usineiro', 'Garimpo'], texto: 'Transmissão pelo rádio. Agora erram o seu nome ao vivo.' },
-  { nome: 'Copa Internacional', local: 'Arena Atlântica', rep: 76, cache: 600, frio: ['Ultramar'], quente: ['Fronteira'], texto: 'O mundo inteiro assiste. O Cleitinho foi de ônibus.' }
+const NIVEIS = [ // liga vazia = times inventados da várzea; nas outras, clubes reais sorteados toda semana
+  { nome: 'Torneio do Bairro', local: 'no Terrão da Dona Neide', rep: 0, cache: 90, ligas: [], texto: 'Paga em dinheiro vivo, parte dele em moeda.' },
+  { nome: 'Série B', local: 'num gramado com calvície', rep: 40, cache: 170, ligas: ['b'], texto: 'Tem televisão, ambulância e um vereador em cada canto.' },
+  { nome: 'Série A', local: 'em estádio cheio', rep: 58, cache: 300, ligas: ['a'], texto: 'Quarenta mil pessoas e todas conhecem a regra melhor que você.' },
+  { nome: 'Copa continental', local: 'na Arena Atlântica', rep: 76, cache: 600, ligas: ['l', 's'], texto: 'Libertadores ou Sul-Americana, depende do sorteio. O Cleitinho foi de ônibus.' }
 ];
 const LOJA = [
   { id: 'cafe', nome: 'Noite de sono', preco: 50, desc: 'Celular desligado, porta trancada. Saúde mental +20.', sempre: 1 },

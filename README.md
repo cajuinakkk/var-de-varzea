@@ -20,6 +20,7 @@ Abra `index.html` no navegador. Não há instalação nem etapa de build.
 | `lances-mais.js` | Segunda leva de lances e versões da carreira |
 | `carreira.js` | Dificuldades, times, campeonatos, loja e recados |
 | `times-reais.js` | Clubes, uniformes e craques-paródia da tela "Escolher o jogo" |
+| `acao.js` | Eventos de sobrevivência e talentos da carreira |
 | `sprites.js` | Atlas gerado a partir de `arte/` por `ferramentas/gera_sprites.py` |
 | `campo.js` | Desenho do campo, bonecos, torcida e luz |
 | `jogo.js` | Regras, telas, som e salvamento |
