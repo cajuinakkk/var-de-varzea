@@ -22,6 +22,7 @@ Abra `index.html` no navegador. Não há instalação nem etapa de build.
 | `times-reais.js` | Clubes, uniformes e craques-paródia da tela "Escolher o jogo" |
 | `acao.js` | Eventos de sobrevivência e talentos da carreira |
 | `bairro.js` | O bairro entre os jogos: mapa, lugares, moradores e pistas |
+| `rosto.js` | Caricaturas: formato de rosto, cabelo, barba e expressões |
 | `sprites.js` | Atlas gerado a partir de `arte/` por `ferramentas/gera_sprites.py` |
 | `campo.js` | Desenho do campo, bonecos, torcida e luz |
 | `jogo.js` | Regras, telas, som e salvamento |

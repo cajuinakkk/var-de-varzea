@@ -27,13 +27,18 @@ let jogo = [];
 const semAcento = n => n.toLowerCase().normalize('NFD').replace(/[^a-z]/g, '');
 const nomeia = tx => tx.replace(/Poeirão/g, '\u0001').replace(/Baixada/g, '\u0002').replace(/poeirao/g, '\u0003').replace(/baixada/g, '\u0004').replace(/\u0001/g, S.times[0]).replace(/\u0002/g, S.times[1]).replace(/\u0003/g, semAcento(S.times[0])).replace(/\u0004/g, semAcento(S.times[1]));
 /* ---------- times reais ---------- */
-const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), media = k => { const n = k.p === 'listras' || k.p === 'faixas' ? .5 : .12, a = rgb(k.c1), b = rgb(k.c2); return a.map((v, i) => v * (1 - n) + b[i] * n); };
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), media = k => { const n = /^(listras|faixas|diagonais|duas|baixo)$/.test(k.p) ? .45 : /^(finas|aros|peito)$/.test(k.p) ? .3 : .12, a = rgb(k.c1), b = rgb(k.c2); return a.map((v, i) => v * (1 - n) + b[i] * n); };
 const longe = (a, b) => Math.hypot(...a.map((v, i) => v - b[i])), claro = h => { const [r, g, b] = rgb(h); return r * .3 + g * .59 + b * .11 > 150; };
 function uniformes(a, b) { // se as camisas se confundem, o visitante joga de reserva
-  const A = CLUBES[a], B = CLUBES[b]; if (longe(media(A), media(B)) > 105) return [A, B, false];
-  const R = RESERVAS[b]; if (R && longe(media(A), media(R)) > 105) return [A, { ...R, id: b + '-reserva' }, true];
+  const A = CLUBES[a], B = CLUBES[b]; if (longe(media(A), media(B)) > 74) return [A, B, false];
+  const R = RESERVAS[b]; if (R && longe(media(A), media(R)) > 105) return [A, { ...R, nome: B.nome, art: B.art, id: b + '-reserva' }, true];
   const cor = [B.c2, B.c1].find(c => !claro(c)) || '#1b191e', op = longe(rgb('#f7f4ea'), media(A)) > 105 ? '#f7f4ea' : [cor, '#1b191e'].sort((x, y) => longe(rgb(y), media(A)) - longe(rgb(x), media(A)))[0], det = op === '#f7f4ea' ? cor : '#f7f4ea';
-  return [A, { ...B, id: b + '-reserva' + op, p: 'liso', c1: op, c2: det, c3: det, calcao: op, meia: op }, true];
+  return [A, { ...B, id: b + '-reserva' + op, p: 'liso', c1: op, c2: det, c3: det, tri: false, manga: null, gola: det, punho: null, aro: null, calcao: op, meia: op }, true];
+}
+const LUVAS = ['#ff8a1f', '#a6e22e', '#19b5c4', '#ffd21f', '#8a4fd0', '#e8508a', '#3b3f4c', '#e23b2e'];
+function goleiros(A, B) { // camisas de goleiro que não se confundem com ninguém em campo
+  const outros = [media(A), media(B), rgb('#17151a')], l = [...LUVAS].map(c => [c, Math.min(...outros.map(o => longe(o, rgb(c))))]).sort((a, b) => b[1] - a[1]), a = l[0][0], b = l.slice(1).find(x => longe(rgb(x[0]), rgb(a)) > 120)[0];
+  return [a, b].map(c => ({ id: 'gol' + c, p: 'liso', c1: c, c2: '#17151a', c3: '#17151a', calcao: '#26242b', meia: c, gola: '#17151a' }));
 }
 const elencos = {};
 function elenco(id) { // seis jogadores: craques conhecidos e, onde falta, inventados sempre iguais
@@ -41,7 +46,10 @@ function elenco(id) { // seis jogadores: craques conhecidos e, onde falta, inven
   const br = LIGAS.a.ids.includes(id) || LIGAS.b.ids.includes(id), lista = INVENTADOS[br ? 'br' : 'es'], usados = new Set();
   return elencos[id] = [0, 1, 2, 3, 4, 5].map(i => {
     let j = CRAQUES[id]?.[i]; if (!j || j === '-') { let q = sorte(lista.length); while (usados.has(q)) q = (q + 1) % lista.length; usados.add(q); const ap = br ? lista[q].split(' ')[0] + ['', '', ' Jr', ' Baiano', ' Gaúcho', ' Mineiro', ' Carioca', ' Paulista'][sorte(8)] : lista[q].replace(/ \S+$/, ' ') + lista[sorte(lista.length)].split(' ').pop(); j = `${ap} ${sorte(br ? 4 : 3)}${'pppccg'[sorte(6)]}${sorte(3) ? '' : 'b'}${sorte(9) ? '' : 'k'}${i === 1 ? 'G' : ''}`; }
-    const m = j.match(/^(.*) (\d)([a-zA-Z]*)$/), v = m[3]; return { nome: m[1], real: !!CRAQUES[id]?.[i] && CRAQUES[id][i] !== '-', corpo: i === 0 ? 'G' : v.includes('G') ? 'B' : 'A', vis: { t: +m[2], c: 'pclrg'.split('').find(x => v.includes(x)) || 'p', b: v.includes('b'), k: v.includes('k'), f: v.includes('f') } };
+    const m = j.match(/^(.*) (\d)([a-zA-Z]*)$/), v = m[3], F = (l, p) => { const x = sorte(100); let s = 0; for (let n = 0; n < l.length; n++) { s += p[n]; if (x < s) return l[n]; } return ''; };
+    // sem traços conhecidos: monta um rosto próprio a partir do tom, do cabelo e do nome
+    const t = +m[2], tr = FEICOES[m[1]] || [t, v.includes('k') ? 'careca' : t > 1 ? F(['raspado', 'curto', 'cacheado', 'dread', 'black', 'tranca'], [42, 18, 16, 9, 8, 7]) : F(['curto', 'topete', 'lado', 'raspado', 'cacheado', 'longo', 'franja', 'coque'], [30, 16, 14, 14, 9, 7, 6, 4]), { p: 'preto', c: 'castanho', l: 'loiro', r: 'ruivo', g: 'grisalho' }[[...v].find(x => 'pclrg'.includes(x))] || 'preto', v.includes('b') ? F(['barba', 'cavanhaque', 'barbao'], [62, 26, 12]) : F(['', 'cerrada', 'bigode'], [66, 28, 6]), F(['', 'fino', 'redondo', 'quadrado', 'queixo', 'comprido', 'largo'], [22, 16, 14, 14, 12, 12, 10]), F(['', 'nariz', 'narigao', 'batata', 'narizinho', 'adunco'], [30, 20, 12, 16, 12, 10]), F(['', 'orelhudo', 'orelhinha'], [66, 22, 12]), F(['', 'sobrancelha', 'sonolento', 'olhao', 'dentes'], [48, 18, 12, 12, 10]), F(['', 'alto', 'baixo'], [60, 20, 20]), v.includes('f') ? 'faixa' : '', v.includes('G') ? 'forte' : ''].join(' ');
+    const rosto = Rosto.le(tr); return { nome: m[1], corpo: i === 0 ? 'G' : rosto.grande || v.includes('G') && !FEICOES[m[1]] ? 'B' : 'A', vis: { t: rosto.t, rosto } };
   });
 }
 const semSinal = n => n.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
@@ -58,7 +66,7 @@ function batiza(L) { // troca os personagens fixos pelos craques dos clubes esco
 }
 function veste(a, i) { // corpo, rosto e nome de cada boneco na partida real
   if (!S.real) return a; if (a.time === 'N') { a.nome = elenco(S.real[1])[0].nome; return a; } const lado = a.time === 'G' ? (/b$/i.test(a.id) ? 1 : 0) : a.time === 'A' ? 0 : a.time === 'B' ? 1 : -1; if (lado < 0) return a;
-  const e = elenco(S.real[lado]), p = PAPEL[a.id], j = e[a.time === 'G' ? 0 : p ?? 1 + i % 5]; a.vis = j.vis; if (a.time !== 'G') a.corpo = j.corpo; if (a.nome) a.nome = j.nome; return a;
+  const e = elenco(S.real[lado]), p = PAPEL[a.id], j = e[a.time === 'G' ? 0 : p ?? 1 + i % 5]; a.vis = j.vis; if (a.time !== 'G') a.corpo = j.corpo; else a.kit = (veste.kits?.ch === S.real.join() ? veste.kits : veste.kits = Object.assign(goleiros(...uniformes(...S.real)), { ch: S.real.join() }))[lado]; if (a.nome) a.nome = j.nome; return a;
 }
 function preparaJogo() { // monta os lances, as camisas e o campo da partida atual
   jogo = S.lista.map(([t, v]) => batiza(JSON.parse(nomeia(JSON.stringify(v ? { ...CENAS[t], ...VARIANTES[t] } : CENAS[t])))));
@@ -143,7 +151,7 @@ function enxerga(L, t) {
 
 /* ---------- laço ---------- */
 let W = 400, H = 300, esc = 2, nit = 2; // esc: css por unidade; nit: pixels reais por unidade
-const mede = () => { const r = tela.getBoundingClientRect(); esc = (r.width < 560 ? 1.4 : Math.max(2, r.width / 460)) * (fase === 'vestiario' ? (r.width < 560 ? 1.05 : 1.4) : 1); W = Math.max(120, Math.round(r.width / esc)); H = Math.max(100, Math.round(r.height / esc)); nit = esc * Math.min(2, devicePixelRatio || 1); const pw = Math.round(W * nit), ph = Math.round(H * nit); if (tela.width !== pw) tela.width = pw; if (tela.height !== ph) tela.height = ph; };
+const mede = () => { const r = tela.getBoundingClientRect(); esc = (r.width < 560 ? 1.4 : Math.max(2, r.width / 460)) * (fase === 'vestiario' ? (r.width < 560 ? 1.05 : 1.4) : 1); if (fase === 'vestiario') esc = Math.max(.9, Math.min(esc, r.height / 226)); W = Math.max(120, Math.round(r.width / esc)); H = Math.max(100, Math.round(r.height / esc)); nit = esc * Math.min(2, devicePixelRatio || 1); const pw = Math.round(W * nit), ph = Math.round(H * nit); if (tela.width !== pw) tela.width = pw; if (tela.height !== ph) tela.height = ph; };
 const olhoRO = new ResizeObserver(mede); olhoRO.observe(tela);
 let antes = 0;
 function quadro(agora) {
@@ -207,7 +215,7 @@ const atualiza = () => {
   $('#gols').textContent = `${S.a} x ${S.b}`; $('#relogio').textContent = lance().min + "'"; app.classList.toggle('surto', S.men < 25);
 };
 const muda = d => ATR.map(([k, n], i) => { const a = S[k], v = Math.round((d[i] || 0) * (d[i] > 0 ? D().ganho * (talento('pacto') ? 1.2 : 1) * (k === 'rep' && talento('fama') ? 1.15 : 1) : D().perda * (k === 'men' && talento('sangue') ? .75 : 1)) * (d[i] > 0 ? S.carreira ? 1.05 - a / 118 : 1.12 - a / 135 : S.carreira ? .95 + S.nivel * .15 : 1)); S[k] = Math.max(0, Math.min(100, a + v)); if (k === 'men' && S.men <= 0 && talento('reza') && !S.flags.rezou) { S.flags.rezou = 1; S.men = 25; } const r = S[k] - a; return r ? `<li class="${r > 0 ? 'p' : 'm'}">${n} ${r > 0 ? '+' : '−'}${Math.abs(r)}</li>` : ''; }).join('');
-const setaFase = f => { fase = f; app.classList.toggle('rolando', f === 'rolando' || f === 'acao' || f === 'bairro' && !bai?.aberto); mede(); $('#olho').hidden = !(f === 'acao' || f === 'bairro' || f === 'rolando' && lance().foco); $('#ajuda').hidden = !(f === 'rolando' && S.i === 0 && !(S.sem > 1)); };
+const setaFase = f => { fase = f; $('#mudo').hidden = f === 'vestiario'; app.classList.toggle('rolando', f === 'rolando' || f === 'acao' || f === 'bairro' && !bai?.aberto); mede(); $('#olho').hidden = !(f === 'acao' || f === 'bairro' || f === 'rolando' && lance().foco); $('#ajuda').hidden = !(f === 'rolando' && S.i === 0 && !(S.sem > 1)); };
 
 function abertura() {
   S = novo(); preparaJogo(); setaFase('abertura'); $('#logo').hidden = $('#heroi').hidden = false; $('#heroi').src = Campo.retrato('J.vermelho'); $('#placar').hidden = $('#barras').hidden = true; app.classList.remove('surto'); blecaute = false; bando = null;
@@ -433,7 +441,7 @@ function camisa(k) { // miniatura do uniforme para a lista
   if (camisas[k.id]) return camisas[k.id]; const c = document.createElement('canvas'); c.width = c.height = 48; const g = c.getContext('2d'), cs = [k.c1, k.c2, k.c3];
   const forma = () => { g.beginPath(); [[15, 5], [20, 9], [28, 9], [33, 5], [46, 14], [40, 24], [35, 20], [35, 43], [13, 43], [13, 20], [8, 24], [2, 14]].forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y)); g.closePath(); };
   g.save(); forma(); g.clip(); for (let x = 0; x < 48; x++) for (let y = 0; y < 48; y++) { g.fillStyle = cs[Campo.DESENHO[k.p]((x - 24) / 24, (y - 6) / 37, k)]; g.fillRect(x, y, 1, 1); } g.fillStyle = 'rgba(0,0,0,.14)'; g.fillRect(30, 0, 18, 48); g.restore();
-  g.strokeStyle = k.c2; g.lineWidth = 3; g.beginPath(); g.arc(24, 5, 6, .3, 2.84); g.stroke(); forma(); g.strokeStyle = '#24130c'; g.lineWidth = 2; g.stroke(); return camisas[k.id] = c.toDataURL();
+  if (k.manga) { g.save(); forma(); g.clip(); g.fillStyle = k.manga; g.fillRect(0, 0, 12, 48); g.fillRect(36, 0, 12, 48); g.restore(); } g.strokeStyle = k.gola || k.c2; g.lineWidth = 3; g.beginPath(); g.arc(24, 5, 6, .3, 2.84); g.stroke(); forma(); g.strokeStyle = '#24130c'; g.lineWidth = 2; g.stroke(); return camisas[k.id] = c.toDataURL();
 }
 function mostraTimes() { const [A, B, res] = uniformes(...escolha.ids); S = { ...novo(), real: [...escolha.ids], nivel: escolha.campo, times: escolha.ids.map(i => CLUBES[i].nome), lista: [] }; Campo.times(A, B); Campo.monta(escolha.campo); return res; }
 function vestiario() {
@@ -455,12 +463,12 @@ function vestiario() {
 }
 function revestir(foco) { som('clique'); const y = $('#mesa').scrollTop; vestiario(); $('#mesa').scrollTop = y; painel.querySelector(foco)?.focus({ preventScroll: true }); }
 function pintaVestiario() { // os dois times perfilados, cada um se aquecendo no seu ritmo
-  const atores = [], passo = W < 260 ? 1.22 : 1.5;
+  const atores = [], luvas = goleiros(...uniformes(...escolha.ids)), passo = W < 260 ? 1.22 : 1.5;
   for (const lado of [0, 1]) elenco(escolha.ids[lado]).forEach((j, i) => {
     const d = (i - 2.5) * passo, f = Math.floor((relogio + i * .7 + lado * .4) / 1.5) % 4, pose = calmo ? 'para' : ['para', 'corre', 'para', 'bracos'][f];
-    atores.push({ id: lado + '-' + i, x: 22 + d + (lado ? 3.2 : -3), y: 14 - d + (lado ? 3.2 : -3), time: i ? 'AB'[lado] : 'G', corpo: j.corpo, vis: j.vis, kit: null, pose, dir: i < 3 ? 1 : -1, tipo: i, q: Math.floor(relogio * 9 + i) % 4, nome: j.nome, mini: 1, sobe: i % 2 * 9.5 - 3 });
+    atores.push({ id: lado + '-' + i, x: 22 + d + (lado ? 4 : -3.2), y: 14 - d + (lado ? 4 : -3.2), time: i ? 'AB'[lado] : 'G', corpo: j.corpo, vis: j.vis, kit: i ? null : luvas[lado], pose, dir: i < 3 ? 1 : -1, tipo: i, q: Math.floor(relogio * 9 + i) % 4, nome: j.nome, mini: 1, fixo: 55 + [0, 9.5, 19][i % 3] });
   });
-  const [x, y] = Campo.iso(22, 14); cam = [x, y - 24];
+  const [x, y] = Campo.iso(22, 14); cam = [x, y - 30];
   Campo.desenha(ctx, W, H, { atores, bola: { x: 22, y: 14 }, cam, t: relogio, noite: 0, surto: 0, festa: false }, nit);
 }
 
@@ -610,5 +618,5 @@ Campo.monta(S.nivel);
 if (window.claude?.hot?.ready) window.claude.hot.ready(boot); else boot(window.claude?.hot?.data);
 });
 requestAnimationFrame(quadro);
-if (location.protocol === 'file:' || location.hostname === 'localhost') window.__jogo = { get S() { return S; }, get viu() { return viu; }, get fase() { return fase; }, poe(x) { Object.assign(S, x); atualiza(); }, vai(i) { S.i = i; chamada(); }, juiz: () => juiz, lance, enxerga, acao, passo: passoAcao, get ac() { return ac_; }, sai(g) { terminaAcao(g); }, pertos, entra, get bai() { return bai; }, passoB: passoBairro, set teclas(v) { teclas.clear(); v.forEach(k => teclas.add(k)); }, monta() { preparaJogo(); chamada(); }, prepara: preparaJogo, set t(v) { t = v; }, pula(v) { t = lance().dur; viu = v; } };
+if (location.protocol === 'file:' || location.hostname === 'localhost') window.__jogo = { get S() { return S; }, get viu() { return viu; }, get fase() { return fase; }, poe(x) { Object.assign(S, x); atualiza(); }, vai(i) { S.i = i; chamada(); }, juiz: () => juiz, lance, enxerga, elenco, acao, passo: passoAcao, get ac() { return ac_; }, sai(g) { terminaAcao(g); }, pertos, entra, get bai() { return bai; }, passoB: passoBairro, set teclas(v) { teclas.clear(); v.forEach(k => teclas.add(k)); }, monta() { preparaJogo(); chamada(); }, prepara: preparaJogo, set t(v) { t = v; }, pula(v) { t = lance().dur; viu = v; } };
 }

@@ -24,7 +24,7 @@ CORTES = {
  'i.rep': (4,34,926,172,1066), 'i.aut': (4,190,930,338,1062), 'i.int': (4,354,926,495,1066), 'i.men': (4,515,926,662,1066), 'i.cafe': (4,674,926,838,1066), 'i.caderno': (4,852,926,1002,1066),
  'i.bateria': (4,1014,932,1138,1064), 'i.tenis': (4,1152,932,1322,1066), 'i.oculos': (4,1340,950,1510,1042), 'i.livro': (4,1522,922,1668,1070), 'i.cartoes': (4,1682,932,1822,1058), 'i.celular': (4,1838,918,1966,1072),
 }
-ESCALA, ICONE, LARG = .6, .55, 1500
+ESCALA, ICONE, LARG = .72, .55, 1800
 folhas = {k: Image.open(f'{RAIZ}/arte/{n}.webp').convert('RGBA') for k, n in FOLHAS.items()}
 # ---- máscaras: o que é camisa, calção, meia, pele e cabelo em cada pose ----
 # tronco: centro x, centro y, largura, altura, inclinação em graus (0 = em pé, 90 = deitado para a direita)
@@ -33,45 +33,87 @@ TRONCO = {'A.para':(150,240,104,92,0),'A.corre0':(376,240,92,92,10),'A.corre1':(
 CABECA = {'A.para':(88,65,206,202),'A.corre0':(345,75,462,220),'A.corre1':(592,73,706,216),'A.cai':(913,155,1030,308),'A.carrinho':(1125,148,1242,282),'A.bracos':(1468,65,1590,208),'A.puxa':(1768,85,1886,225),
  'B.para':(93,432,207,555),'B.corre0':(362,445,472,568),'B.corre1':(632,443,740,563),'B.cai':(828,505,940,630),'B.carrinho':(1135,505,1245,628),'B.mao':(1502,440,1612,565),'B.bracos':(1776,440,1887,565),
  'G.para':(150,795,262,930),'G.corre0':(505,785,607,918),'G.mao':(778,783,887,912),'G.cai':(1170,820,1277,950),'G.bracos':(1505,785,1612,920)}
-MEIA = {'A.para':[(60,326,230,400)],'A.corre0':[(300,300,341,338),(384,319,426,368)],'A.corre1':[(550,298,589,336),(633,317,674,366)],'A.cai':[(755,190,834,318)],'A.carrinho':[(1311,284,1370,324),(1304,342,1345,380)],'A.bracos':[(1450,326,1640,400)],'A.puxa':[(1703,298,1743,338),(1786,317,1828,368)],
- 'B.para':[(60,683,240,748)],'B.corre0':[(304,652,339,694),(390,670,434,718)],'B.corre1':[(573,652,609,694),(659,670,703,718)],'B.cai':[(945,664,1046,716)],'B.carrinho':[(1300,640,1368,682),(1290,690,1336,730)],'B.mao':[(1470,683,1650,748)],'B.bracos':[(1740,683,1920,748)]}
+MEIA = {'A.para':[(60,326,230,400)],'A.corre0':[(300,300,341,338),(384,319,426,368)],'A.corre1':[(550,298,589,336),(633,317,674,366)],'A.cai':[(755,190,858,258),(755,258,834,318)],'A.carrinho':[(1311,284,1370,324),(1304,342,1345,380)],'A.bracos':[(1450,326,1640,400)],'A.puxa':[(1703,298,1743,338),(1786,317,1828,368)],
+ 'B.para':[(60,683,240,748)],'B.corre0':[(304,652,339,694),(390,670,434,718)],'G.x':[],'B.corre1':[(573,652,609,694),(659,670,703,718)],'B.cai':[(945,664,1046,716)],'B.carrinho':[(1300,640,1368,682),(1290,690,1336,730)],'B.mao':[(1470,683,1650,748)],'B.bracos':[(1740,683,1920,748)]}
 CAMISA, CALCAO, MEIAO, DETALHE, PELE, CABELO, BARBA, SOME, BORDA = range(1, 10)   # classes no canal R
 import colorsys, math
 
 def mascara(a, nome, x0, y0):
-    """R = classe, G = luz (0-250, 200 = cor cheia), B = 1 na altura da faixa de cabelo."""
-    H, W = a.shape[:2]; m = np.zeros((H, W, 3), np.uint8); t = nome[0]
-    T, C, M = TRONCO.get(nome), CABECA[nome], MEIA.get(nome, [])
+    """R = classe, G = luz (200 = cor cheia), B = 1 na altura da faixa de cabelo, 2 = cabeça (some quando o craque tem rosto próprio), 3 = as duas."""
+    H, W = a.shape[:2]; m = np.zeros((H, W, 3), np.uint8); t = nome[0]; base = nome if nome in CABECA else {'A.passa': 'A.corre1', 'B.passa': 'B.corre1', 'G.passa': 'G.corre0'}[nome]
+    T, C, M = TRONCO.get(base), CABECA[base], MEIA.get(base, [])
     cx, cy = (C[0] + C[2]) / 2, C[1] + (C[3] - C[1]) * .44; rx, ry = (C[2] - C[0]) * .43, (C[3] - C[1]) * .37
+    hue = np.zeros((H, W)); sat = np.zeros((H, W)); val = np.zeros((H, W)); vivo = a[..., 3] >= 24
+    poeira = {'A.carrinho': (1160, 354, 1226, 400), 'B.carrinho': (1150, 700, 1262, 748)}.get(base)
+    REF = {'A': .7, 'B': .94, 'G': .92}[t]
+    def tronco(X, Y):
+        g = math.radians(T[4]); dx, dy = X - T[0], Y - T[1]
+        return (dx * math.cos(g) + dy * math.sin(g)) / T[2], (-dx * math.sin(g) + dy * math.cos(g)) / T[3] + .5
+    def cor_kit(h, s, v):   # a cor pertence ao uniforme original?
+        if t == 'A': return 196 < h < 246 and s > .3
+        if t == 'B': return (30 < h < 60 and s > .66) or (56 <= h < 172 and s > .3)
+        return (h > 318 or h < 4) and s > .4
     for j in range(H):
         for i in range(W):
-            R, G, B, al = (int(v) for v in a[j, i])
-            if al < 24: continue
-            X, Y = i + x0, j + y0; h, s, v = colorsys.rgb_to_hsv(R / 255, G / 255, B / 255); h *= 360
-            cab = C[0] <= X <= C[2] and C[1] - 12 <= Y <= C[3]; fy = (Y - C[1]) / (C[3] - C[1]); classe, luz = 0, 0
+            if not vivo[j, i]: continue
+            R, G, B = (int(v) for v in a[j, i, :3]); X, Y = i + x0, j + y0; h, s, v = colorsys.rgb_to_hsv(R / 255, G / 255, B / 255); h *= 360; hue[j, i], sat[j, i], val[j, i] = h, s, v
+            if poeira and poeira[0] <= X <= poeira[2] and poeira[1] <= Y <= poeira[3] and s < .3: continue
+            cab = C[0] - 14 <= X <= C[2] + 10 and C[1] - 14 <= Y <= C[3] + 2; fy = (Y - C[1]) / (C[3] - C[1]); classe, luz = 0, 0; meia = any(q[0] <= X <= q[2] and q[1] <= Y <= q[3] for q in M)
             if cab and 14 < h < 60 and .12 < v < .46 and fy < .62 and s > .12: classe, luz = CABELO, v / .3
-            elif 8 < h < 40 and s > .2 and v > .42 and not (t == 'G' and s < .34): classe, luz = (BARBA if cab and fy > .8 - .95 * abs((X - (C[0] + C[2]) / 2) / (C[2] - C[0])) ** 1.6 and fy > .6 else PELE), v / .95
+            elif 8 < h < 40 and s > .2 and v > .42 and not (t == 'G' and s < .34) and not (t == 'B' and h > 30 and s > .66): classe, luz = (BARBA if cab and fy > .8 - .95 * abs((X - cx) / (C[2] - C[0])) ** 1.6 and fy > .6 and abs(X - cx) < (C[2] - C[0]) * .52 else PELE), v / .95
+            elif t == 'G':
+                if cor_kit(h, s, v) and v > .3 and (fy > .97 or abs(X - cx) > (C[2] - C[0]) * .5): classe, luz = (MEIAO if Y > C[3] + (74 if base != 'G.cai' else 999) and (base != 'G.corre0' or Y > 990) else CAMISA), v / .92
+                if base == 'G.cai' and cor_kit(h, s, v) and v > .3 and X < 1110: classe = MEIAO
             elif T:
-                g = math.radians(T[4]); dx, dy = X - T[0], Y - T[1]
-                u = (dx * math.cos(g) + dy * math.sin(g)) / T[2]; w = (-dx * math.sin(g) + dy * math.cos(g)) / T[3] + .5
-                meia = any(q[0] <= X <= q[2] and q[1] <= Y <= q[3] for q in M)
+                u, w = tronco(X, Y)
                 if t == 'A':
-                    if 198 < h < 242 and s > .5 and v > .2: classe, luz = (MEIAO if meia else CAMISA), v / .7
-                    elif s < .24 and v > .5 and not (cab and fy < .97):
+                    if 198 < h < 242 and s > .5 and v > .2 and abs(u) < 1.3: classe, luz = (MEIAO if meia else CAMISA), v / .7
+                    elif s < .3 and v > .4 and cab and .76 < fy < .99 and (X - cx) / (C[2] - C[0]) < -.27 and w > -.3: classe, luz = DETALHE, v / .97
+                    elif s < .24 and v > .5 and not (cab and fy < .97) and abs(u) < 1.4:
                         if meia: classe = MEIAO
                         elif w > .97: classe = CALCAO
                         elif abs(u) < .44 and w > .13: classe = CAMISA
                         elif abs(u) < 1 and -.25 < w < .9: classe = DETALHE
                         luz = v / .97
                 else:
-                    if 38 < h < 66 and s > .55 and v > .35: classe, luz = (MEIAO if meia else CAMISA if w < 1.04 else CALCAO), v / .94
-                    elif 85 < h < 168 and s > .4 and v > .16:
-                        classe = MEIAO if meia else CALCAO if w > .93 else CAMISA if abs(u) < .47 and w > .2 else DETALHE; luz = v / .55
-            if cab and fy < .42 and classe != 0 or cab and fy < .42 and v <= .12:
-                d = ((X - cx) / rx) ** 2 + ((Y - cy) / ry) ** 2                 # contorno do careca
+                    if 30 < h < 66 and s > .55 and v > .3: classe, luz = (MEIAO if meia else CAMISA if w < (.94 if abs(u) > .3 else 1.04) else CALCAO), v / .94
+                    elif 80 < h < 172 and s > .35 and v > .14: classe = MEIAO if meia else CALCAO if w > .93 else CAMISA if abs(u) < .47 and w > .2 else DETALHE; luz = v / .55
+            if cab and fy < .42 and (classe != 0 or v <= .12):
+                d = ((X - cx) / rx) ** 2 + ((Y - cy) / ry) ** 2
                 if d > 1.12 and (classe == CABELO or v <= .12) and fy < .36: m[j, i] = (SOME, min(250, int(luz * 200)), classe); continue
                 if d > .93 and fy < .36: m[j, i] = (BORDA, min(250, int(luz * 200)), classe); continue
-            if classe: m[j, i] = (classe, max(1, min(250, int(luz * 200))), 1 if cab and .2 < fy < .31 else 0)
+            if classe: m[j, i] = (classe, max(1, min(250, int(luz * 200))), 0)
+    # sobras: pixel com a cor antiga (contorno suavizado, dobras) herda a peça vizinha, senão aparece risco amarelo ou azul
+    for volta in range(4):
+        n = m.copy()
+        for j in range(H):
+            for i in range(W):
+                if not vivo[j, i] or m[j, i, 0]: continue
+                h, s, v = hue[j, i], sat[j, i], val[j, i]; tinge = cor_kit(h, s, v) or (t == 'B' and 24 < h < 60 and s > .72)
+                if not tinge and not (s < .5 and v > .3 and volta < 3): continue
+                c = {}; luzes = []
+                for q in range(max(0, j - 1), min(H, j + 2)):
+                    for r in range(max(0, i - 1), min(W, i + 2)):
+                        k = int(m[q, r, 0])
+                        if 1 <= k <= 4: c[k] = c.get(k, 0) + 1; luzes.append(int(m[q, r, 1]))
+                if not c or (not tinge and sum(c.values()) < 4): continue
+                k = max(c, key=c.get); media = sum(luzes) / len(luzes); n[j, i] = (k, max(1, int(min(media, 200 * v / (REF if tinge else .9)))) if v < .5 else int(media * .94), 0)
+        m = n
+    # gotas de suor e fumaça em volta da cabeça saem junto com ela
+    for j in range(H):
+        for i in range(W):
+            X, Y = i + x0, j + y0
+            if vivo[j, i] and not m[j, i, 0] and Y < C[3] - 22 and C[0] - 90 < X < C[2] + 90 and (sat[j, i] < .5 and (180 < hue[j, i] < 240 or sat[j, i] < .12) and val[j, i] > .3 or (base == 'B.bracos' and Y < 456 and 1744 < X < 1912)) and t != 'G': m[j, i, 2] = 2
+    # marca a cabeça inteira, sem pegar camisa, braço ou mão
+    for j in range(H):
+        for i in range(W):
+            X, Y = i + x0, j + y0
+            if not vivo[j, i] or not (C[0] - 16 <= X <= C[2] + 14 and C[1] - 16 <= Y <= C[3] + 3) or 1 <= m[j, i, 0] <= 4: continue
+            fx, fy = (X - cx) / (C[2] - C[0]), (Y - C[1]) / (C[3] - C[1])
+            if fy > .86 and abs(fx) > .5 - (fy - .86) * 1.1: continue
+            if m[j, i, 0] in (SOME, BORDA): continue
+            if m[j, i, 0] == PELE and abs(fx) > .5 and fy > .62: continue
+            m[j, i, 2] = 2 + (1 if .2 < fy < .31 and C[0] <= X <= C[2] else 0)
     return m
 
 def passada(corpo, pernas):
@@ -139,7 +181,7 @@ itens = [(n, None) for n in CORTES] + [(n, v) for n, v in PASSADAS.items()]
 for nome, extra in itens:
     if extra:
         base, corpo = extra; f, x0, y0 = corpo[0], corpo[1], corpo[2]; p, mp, topo = passada(corpo, None)
-        t = np.array(topo); mt = mascara(t, base, x0, y0); mm = np.array(mp); mm[:t.shape[0], :t.shape[1]][t[..., 3] > 24] = mt[t[..., 3] > 24]; mascaras[nome] = mm
+        t = np.array(topo); mt = mascara(t, nome, x0, y0); mm = np.array(mp); mm[:t.shape[0], :t.shape[1]][t[..., 3] > 24] = mt[t[..., 3] > 24]; mascaras[nome] = mm
     else: f, x0, y0, x1, y1 = CORTES[nome]; p = folhas[f].crop((x0, y0, x1, y1))
     a = np.array(p)
     a[a[..., 3] < 24] = 0
@@ -165,14 +207,15 @@ for p, x, y in lugar: atlas.paste(p, (x, y))
 masc = Image.new('RGB', atlas.size)
 for n, m in mascaras.items(): masc.paste(m, tuple(pos[n][:2]))
 bm = io.BytesIO(); masc.save(bm, 'PNG', optimize=True)
-tronco = {n: list(TRONCO[n]) for n in TRONCO}; tronco['A.passa'] = tronco['A.corre1']; tronco['B.passa'] = tronco['B.corre1']
+tronco = {n: list(TRONCO[n]) for n in TRONCO}; tronco['A.passa'] = tronco['A.corre1']; tronco['B.passa'] = tronco['B.corre1']; tronco.update({'G.para': [206, 940, 100, 84, 0], 'G.corre0': [530, 925, 92, 88, 10], 'G.passa': [530, 925, 92, 88, 10], 'G.mao': [822, 935, 92, 84, 0], 'G.cai': [1160, 955, 92, 100, 60], 'G.bracos': [1556, 935, 96, 88, 0]})
+cabeca = {n: list(CABECA[n]) for n in CABECA}; cabeca['A.passa'] = cabeca['A.corre1']; cabeca['B.passa'] = cabeca['B.corre1']; cabeca['G.passa'] = cabeca['G.corre0']
 b = io.BytesIO(); atlas.save(b, 'WEBP', quality=88, alpha_quality=95, method=6)
 atlas.save('/tmp/atlas.png') if os.environ.get('VER') else None
 with open(f'{RAIZ}/sprites.js', 'w') as s:
     s.write('/* Gerado por ferramentas/gera_sprites.py. Não edite à mão.\n   nome: [x, y, largura, altura, centro, x na folha, y na folha] */\n')
     s.write('const ATLAS_POS = {\n' + ',\n'.join(f'  {json.dumps(k)}: {json.dumps(v)}' for k, v in pos.items()) + '\n};\n')
     s.write(f'const ATLAS_ESCALA = {ESCALA};\nconst ATLAS_IMG = "data:image/webp;base64,{base64.b64encode(b.getvalue()).decode()}";\n')
-    s.write(f'// tronco de cada pose na folha: centro x, y, largura, altura, inclinação\nconst TRONCO = {json.dumps(tronco)};\nconst ATLAS_MASC = "data:image/png;base64,{base64.b64encode(bm.getvalue()).decode()}";\n')
+    s.write(f'// tronco de cada pose na folha: centro x, y, largura, altura, inclinação\nconst TRONCO = {json.dumps(tronco)};\n// caixa da cabeça de cada pose na folha: x0, y0, x1, y1\nconst CABECA = {json.dumps(cabeca)};\nconst ATLAS_MASC = "data:image/png;base64,{base64.b64encode(bm.getvalue()).decode()}";\n')
 masc.save('/tmp/masc.png') if os.environ.get('VER') else None
 print('máscara', len(bm.getvalue()) // 1024, 'KB')
 print(atlas.size, len(b.getvalue()) // 1024, 'KB', len(pos), 'sprites')

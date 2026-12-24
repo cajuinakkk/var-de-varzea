@@ -12,8 +12,8 @@ const Campo = (() => {
   const carrega = src => new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; });
   const pronto = Promise.all([carrega(ATLAS_IMG), carrega(ATLAS_MASC)]).then(([a, m]) => { atlas = a; masc = m; cache = {}; });
   // times da várzea [camisa, calção, sombra, detalhe] viram uniforme completo
-  const doBairro = (T, lado) => { const seg = T[1] !== T[0] ? T[1] : T[3]; return { id: T.join() + lado, p: lado === 'A' ? 'risca' : 'cinta', c1: T[0], c2: T[3], c3: T[3], calcao: T[1], meia: seg }; };
-  const times = (a, b) => { KIT.A = a.p ? a : doBairro(TIMES[a], 'A'); KIT.B = b.p ? b : doBairro(TIMES[b], 'B'); cache = {}; };
+  const doBairro = (T, lado) => { const seg = T[1] !== T[0] ? T[1] : T[3]; return { id: '', nome: T.join() + lado, p: lado === 'A' ? 'risca' : 'cinta', c1: T[0], c2: T[3], c3: T[3], calcao: T[1], meia: seg }; };
+  const times = (a, b) => { KIT.G = null; KIT.A = a.p ? a : doBairro(TIMES[a], 'A'); KIT.B = b.p ? b : doBairro(TIMES[b], 'B'); cache = {}; };
   // unidades do mundo por pixel da folha original
   const TAM = { i: .15, S: .142, M: .112, C: .098, K: .22, P: .132, T: .138, 'o.bola': .062, 'o.murcha': .075, 'o.isopor': .1, 'o.chinelo': .08, 'o.raio': .3, 'o.banco': .19, 'o.pastel': .18, 'o.torre': .3, 'o.caixa': .11, 'o.escanteio': .13, 'o.alambrado': .15, 'o.muro': .17 };
   const tam = n => TAM[n] || TAM[n[0]] || .142;
@@ -22,56 +22,59 @@ const Campo = (() => {
   const CABELOS = { p: [44, 32, 28], c: [92, 60, 36], l: [246, 214, 110], r: [186, 84, 32], g: [176, 176, 180] };
   const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
   /* cor da camisa no ponto (u, w) do tronco: u de -.5 a .5 na largura, w de 0 (gola) a 1 (barra) */
-  const DESENHO = {
+  const vezes = (n, x) => ((x * n) % 1 + 1) % 1, manga = u => Math.abs(u) > .455;
+  const DESENHO = { // devolve o índice da cor: 0 = c1, 1 = c2, 2 = c3
     liso: () => 0, risca: u => u > .14 && u < .34 ? 1 : 0, cinta: (u, w) => w > .34 && w < .52 ? 1 : 0,
-    listras: (u, w, k) => { const f = u * 3.6 + 40.25, q = f % 1; return k.c3 !== k.c2 ? (q < .42 ? 0 : q < .52 || q >= .9 ? 2 : 1) : q < .5 ? 0 : 1; },
-    faixas: (u, w, k) => { const q = (w * 2.6 + 4) % 1; return k.c3 !== k.c2 ? (q < .42 ? 0 : q < .54 ? 2 : 1) : q < .5 ? 0 : 1; },
-    faixa: (u, w, k) => w > .28 && w < .56 ? (k.c3 !== k.c2 && w > .42 ? 2 : 1) : 0, diagonal: (u, w) => Math.abs(u + (w - .5) * .8) < .13 ? 1 : 0, mangas: u => Math.abs(u) > .46 ? 1 : 0,
-    tricolor: (u, w) => w > .28 && w < .4 ? 1 : w > .46 && w < .58 ? 2 : 0, dupla: (u, w) => (w > .26 && w < .4) || (w > .52 && w < .66) ? 1 : 0
+    listras: (u, w, k) => { const q = vezes(3.6, u + .069); return k.tri ? (q < .42 ? 0 : q < .52 || q >= .9 ? 2 : 1) : q < .5 ? 0 : 1; },
+    finas: (u, w, k) => { const q = vezes(k.tri ? 5.4 : 5, u + .05); return k.tri ? (q < .4 ? 0 : q < .52 || q >= .9 ? 2 : 1) : q < .68 ? 0 : 1; },
+    faixas: (u, w, k) => { const q = vezes(2.6, w); return k.tri ? (q < .42 ? 0 : q < .54 ? 2 : 1) : q < .5 ? 0 : 1; },
+    aros: (u, w) => vezes(4.4, w) < .62 ? 0 : 1, duas: (u, w) => !manga(u) && ((w > .3 && w < .52) || (w > .72 && w < .94)) ? 1 : 0, // Flamengo 2026
+    faixa: (u, w, k) => w > .28 && w < .56 ? (k.tri && w > .42 ? 2 : 1) : 0, mangas: u => manga(u) ? 1 : 0,
+    diagonal: (u, w, k) => { const d = u + (w - .5) * .8; return Math.abs(d) < .13 ? (k.tri && d > 0 ? 2 : 1) : 0; }, diagonais: (u, w) => vezes(2.7, u + w * .62) < .56 ? 0 : 1,
+    tricolor: (u, w) => w > .28 && w < .4 ? 1 : w > .46 && w < .58 ? 2 : 0, dupla: (u, w) => (w > .26 && w < .4) || (w > .52 && w < .66) ? 1 : 0,
+    laterais: u => Math.abs(u) > .24 && Math.abs(u) < .37 ? 1 : 0, peito: (u, w) => manga(u) || w < .26 ? 1 : w < .37 ? 2 : 0, baixo: (u, w) => manga(u) || w < .3 ? 0 : vezes(5, w) < .5 ? 1 : 0, paineis: u => Math.abs(u) > .34 && !manga(u) ? 1 : 0
   };
   /* vis = {t: tom de pele 0-3, c: letra do cabelo, b: barba, k: careca, f: faixa} */
   function pinta(d, m, nome, vis, kit, modo) {
-    const [, , w, , , fx, fy] = ATLAS_POS[nome], K = TONS[vis.t || 0], cab = CABELOS[vis.c], T = TRONCO[nome], g = T ? T[4] * Math.PI / 180 : 0, cg = Math.cos(g), sg = Math.sin(g);
-    const cs = kit && [hex(kit.c1), hex(kit.c2), hex(kit.c3)], cal = kit && hex(kit.calcao), mei = kit && hex(kit.meia), des = kit && DESENHO[kit.p];
+    const [, , w, , , fx, fy] = ATLAS_POS[nome], K = TONS[vis.t || 0], cab = CABELOS[vis.c], T = TRONCO[nome], g = T ? T[4] * Math.PI / 180 : 0, cg = Math.cos(g), sg = Math.sin(g), gol = nome[0] === 'G';
+    const cs = kit && [hex(kit.c1), hex(kit.c2), hex(kit.c3)], cal = kit && hex(kit.calcao), mei = kit && hex(kit.meia), des = kit && DESENHO[kit.p], cm = kit?.manga && hex(kit.manga), cgola = kit && hex(kit.gola || kit.c2), cpunho = kit?.punho ? hex(kit.punho) : cgola, aro = kit?.aro && hex(kit.aro);
     for (let i = 0; i < d.length; i += 4) {
       if (d[i + 3] < 8) continue;
       const r = d[i], gg = d[i + 1], b = d[i + 2];
+      if (vis.rosto && m && m[i + 2] >= 2) { d[i + 3] = 0; continue; } // o craque tem cabeça própria
       if (modo) { // surto: vira silhueta, só sobram olhos e dentes
         const M = Math.max(r, gg, b), v = M / 255, s = M ? (M - Math.min(r, gg, b)) / M : 0;
         if (v > .82 && s < .14 && !(m && m[i])) { d[i] = 255; d[i + 1] = modo === 2 ? 40 : 250; d[i + 2] = modo === 2 ? 26 : 235; } else { const l = v * 34; d[i] = l + 8; d[i + 1] = l * .7 + 4; d[i + 2] = l + 8; }
         continue;
       }
       if (!m) continue;
-      let c = m[i], f = Math.min(1.14, m[i + 1] / 200), extra = m[i + 2];
+      let c = m[i]; const f = Math.min(1.12, m[i + 1] / 200);
       const poe = (q, f) => { d[i] = Math.min(255, q[0] * f); d[i + 1] = Math.min(255, q[1] * f); d[i + 2] = Math.min(255, q[2] * f); };
-      const pele = f => poe([242 * K[0], 166 * K[1], 112 * K[2]], f);
-      if (c === 8 || c === 9) { // contorno da careca
-        if (vis.k) { if (c === 8) d[i + 3] = 0; else poe([44, 24, 16], 1); continue; }
-        c = extra; extra = 0;
-      }
-      if (vis.f && extra === 1 && (c === 5 || c === 6)) { poe([246, 246, 240], .96); continue; }
-      if (c === 6) { if (vis.k) pele(.98); else if (cab) poe(cab, .72 + f * .32); }
-      else if (c === 7 && vis.b) { const q = cab || CABELOS.p; poe([0, 1, 2].map(n => q[n] * .72 + [242, 166, 112][n] * K[n] * .28), .55 + f * .45); }
+      if (c === 8 || c === 9) { if (vis.rosto) { d[i + 3] = 0; continue; } c = m[i + 2]; }
+      if (c === 6) { if (cab && !vis.rosto) poe(cab, .72 + f * .32); }
       else if ((c === 5 || c === 7) && vis.t) { d[i] = r * K[0]; d[i + 1] = gg * K[1]; d[i + 2] = b * K[2]; }
       else if (kit && c >= 1 && c <= 4) {
-        if (c === 2) poe(cal, f); else if (c === 3) poe(mei, f); else if (c === 4) poe(cs[1], f);
-        else { const n = i / 4, X = fx + (n % w) / ATLAS_ESCALA - T[0], Y = fy + (n / w | 0) / ATLAS_ESCALA - T[1]; poe(cs[des((X * cg + Y * sg) / T[2], (-X * sg + Y * cg) / T[3] + .5, kit)], f); }
+        const n = i / 4, X = fx + (n % w) / ATLAS_ESCALA, Y = fy + (n / w | 0) / ATLAS_ESCALA, u = T ? ((X - T[0]) * cg + (Y - T[1]) * sg) / T[2] : 0, z = T ? (-(X - T[0]) * sg + (Y - T[1]) * cg) / T[3] + .5 : 0;
+        if (c === 2) poe(cal, f); else if (c === 3) poe(aro && vezes(.075, Y + X * .3) < .4 ? aro : mei, f); else if (c === 4) poe(Math.abs(u) > .5 ? cpunho : cgola, f);
+        else { const e = Math.hypot((u - .22) / .052, (z - .27) / .06); poe(!gol && kit.id && e < 1 ? cgola : cm && manga(u) ? cm : cs[des(u, z, kit)], f); } // escudo genérico no peito
       }
     }
   }
   /* devolve {c: canvas no tamanho final, w, h, ax} em unidades do mundo */
   function figura(nome, k, vis = LISO, modo = 0, f = 1, kit = null) {
     if (escalaCache !== k && k !== 2) { cache = {}; escalaCache = k; }
-    const ch = nome + (vis.ch || (vis.ch = [vis.t || 0, vis.c, vis.b, vis.k, vis.f].join('.'))) + modo + f + (kit ? kit.id : '') + '@' + k; if (cache[ch]) return cache[ch];
-    const [x, y, w, h, ax] = ATLAS_POS[nome], u = tam(nome) * f / ATLAS_ESCALA, temMasc = 'ABG'.includes(nome[0]) && nome[1] === '.';
-    let de = atlas, ox = x, oy = y;
-    if (modo || temMasc) {
-      de = nova(w, h); const g = de.getContext('2d', { willReadFrequently: true }); let m = null;
-      if (temMasc) { g.drawImage(masc, x, y, w, h, 0, 0, w, h); m = g.getImageData(0, 0, w, h).data; g.clearRect(0, 0, w, h); }
-      g.drawImage(atlas, x, y, w, h, 0, 0, w, h); const q = g.getImageData(0, 0, w, h); pinta(q.data, m, nome, vis, nome[0] === 'G' ? null : kit, modo); g.putImageData(q, 0, 0); ox = oy = 0;
+    const ch = nome + (vis.ch || (vis.ch = vis.rosto ? JSON.stringify(vis.rosto) : [vis.t || 0, vis.c].join('.'))) + modo + f + (kit ? kit.id || kit.nome : '') + '@' + k; if (cache[ch]) return cache[ch];
+    const [x, y, w, h, ax, fx, fy] = ATLAS_POS[nome], temMasc = 'ABG'.includes(nome[0]) && nome[1] === '.', R = temMasc && vis.rosto, u = tam(nome) * f / ATLAS_ESCALA * (R ? R.alto : 1);
+    if (!modo && !temMasc) { const c = nova(Math.max(1, Math.round(w * u * k)), Math.max(1, Math.round(h * u * k))), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(atlas, x, y, w, h, 0, 0, c.width, c.height); return cache[ch] = { c, w: w * u, h: h * u, ax: ax * u }; }
+    let m = null; const p = nova(w, h), gp = p.getContext('2d', { willReadFrequently: true });
+    if (temMasc) { gp.drawImage(masc, x, y, w, h, 0, 0, w, h); m = gp.getImageData(0, 0, w, h).data; gp.clearRect(0, 0, w, h); }
+    gp.drawImage(atlas, x, y, w, h, 0, 0, w, h); const q = gp.getImageData(0, 0, w, h); pinta(q.data, m, nome, vis, kit, modo); gp.putImageData(q, 0, 0);
+    const lado = R ? 46 * ATLAS_ESCALA : 0, topo = R ? 52 * ATLAS_ESCALA : 0, W = w + lado * 2, H = h + topo, c = nova(Math.max(1, Math.round(W * u * k)), Math.max(1, Math.round(H * u * k))), g = c.getContext('2d'), e = u * k; g.imageSmoothingQuality = 'high'; g.drawImage(p, lado * e, topo * e, w * e, h * e);
+    if (R) { // cabeça do craque por cima do corpo
+      const [a, b, C, D] = CABECA[nome], esc = (D - b) / (nome[0] === 'A' ? 134 : 122) * ATLAS_ESCALA * e; g.save(); g.translate((lado + ((a + C) / 2 - 2 - fx) * ATLAS_ESCALA) * e, (topo + (D - 2 - fy) * ATLAS_ESCALA) * e); g.scale(esc, esc); Rosto.desenha(g, R, Rosto.EXP[nome] || 'serio'); g.restore();
+      if (modo) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(12,5,14,.86)'; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = 'source-over'; }
     }
-    const c = nova(Math.max(1, Math.round(w * u * k)), Math.max(1, Math.round(h * u * k))), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(de, ox, oy, w, h, 0, 0, c.width, c.height);
-    return cache[ch] = { c, w: w * u, h: h * u, ax: ax * u };
+    return cache[ch] = { c, w: W * u, h: H * u, ax: (ax + lado) * u, topo: topo * u };
   }
   const LISO = {}, POR_TOM = [0, 1, 2, 3].map(t => ({ t }));
   const existe = n => n in ATLAS_POS;
@@ -206,9 +209,9 @@ const Campo = (() => {
       const nome = nomeDe(a.corpo || a.time, a.pose, a.q, a.tipo), corre = nome.includes('corre') && a.pose === 'corre', larg = ATLAS_POS[nome][2] / ATLAS_ESCALA * tam(nome);
       ctx.beginPath(); ctx.ellipse(X, Y - 1, Math.min(larg * .42, 26), a.time === 'K' ? 9 : 5, 0, 0, 7); ctx.fill();
       if (a.juiz) { ctx.strokeStyle = '#fff6e6'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.ellipse(X, Y - 1, 16, 8, 0, 0, 7); ctx.stroke(); }
-      const s = carimba(ctx, nome, X, Y - (corre ? [0, 3, 0, 2][a.q] : 0), k, { dir: a.dir, vis: a.vis || POR_TOM[a.tipo % 4], kit: a.kit || KIT[a.time] || null, estica: a.pose === 'para' ? 1 + Math.sin(c.t * 3.2 + a.tipo) * .014 : 1, modo: c.surto > .6 && !a.juiz && 'ABG'.includes(a.time) ? 1 : 0, gira: corre && a.time !== 'K' ? [.05, 0, -.05, 0][a.q] : 0 });
+      const s = carimba(ctx, nome, X, Y - (corre ? [0, 3, 0, 2][a.q] : 0), k, { dir: a.dir, vis: a.vis || POR_TOM[a.tipo % 4], kit: a.kit || (a.time === 'G' ? null : KIT[a.time]) || null, estica: a.pose === 'para' ? 1 + Math.sin(c.t * 3.2 + a.tipo) * .014 : 1, modo: c.surto > .6 && !a.juiz && 'ABG'.includes(a.time) ? 1 : 0, gira: corre && a.time !== 'K' ? [.05, 0, -.05, 0][a.q] : 0 });
       if (a.poeira) { ctx.fillStyle = 'rgba(232,190,150,.75)'; for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.arc(X + Math.sin(i * 2.4) * (8 + a.poeira * 20), Y - (i % 3) * 5 * a.poeira - 2, 2 + i % 3, 0, 7); ctx.fill(); } }
-      if (a.nome) { const fino = a.mini; ctx.font = `400 ${fino ? 10 : 13}px "Jersey 10", monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const w = ctx.measureText(a.nome).width, ty = Y - Math.min(s.h, 66) - 8 - (a.sobe || 0); ctx.fillStyle = '#24130c'; ctx.fillRect(X - w / 2 - (fino ? 2 : 3), ty - (fino ? 4.5 : 6), w + (fino ? 4 : 6), fino ? 9 : 12); ctx.fillStyle = a.juiz ? '#ffcd2b' : '#fff6e6'; ctx.fillText(a.nome, X, ty + .5); }
+      if (a.nome) { const fino = a.mini; ctx.font = `400 ${fino ? 10 : 13}px "Jersey 10", monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const w = ctx.measureText(a.nome).width; let ty = Y - Math.min(s.h - (s.topo || 0), 66) - 8; if (a.fixo) ty = Y - a.fixo; ctx.fillStyle = '#24130c'; ctx.fillRect(X - w / 2 - (fino ? 2 : 3), ty - (fino ? 4.5 : 6), w + (fino ? 4 : 6), fino ? 9 : 12); ctx.fillStyle = a.juiz ? '#ffcd2b' : '#fff6e6'; ctx.fillText(a.nome, X, ty + .5); }
     }
     ctx.save(); ctx.translate(cx, cy); gol(ctx, LARG, 1.6); ctx.restore();
     // hora do dia
