@@ -150,7 +150,7 @@ const MAIS = [
   chamada: 'Apito inicial. O goleiro Cabeção estreia uniforme novo, comprado com orgulho e sem consulta.',
   dur: 3.4, T: 3.4, ref: [30, 18], evento: 1, parada: 1,
   atores: [
-    { id: 'goleirob', time: 'J', k: [[0, 43, 14, 'para'], [3.4, 33.4, 16.4, 'corre']] },
+    { id: 'goleirob', time: 'N', k: [[0, 43, 14, 'para'], [3.4, 33.4, 16.4, 'corre']] },
     { id: 'x1', time: 'A', k: [[0, 24, 12], [3.4, 27.4, 14.4]] }, { id: 'x2', time: 'B', k: [[0, 38, 20], [3.4, 34, 20]] }
   ],
   bola: [[0, 22, 14]],

@@ -67,6 +67,14 @@ label.chk input{width:22px;height:22px;accent-color:var(--amarelo)}
 .sumula li{display:grid;grid-template-columns:34px 1fr auto;gap:8px;padding:5px 0;border-bottom:1px solid #d9c6a6;font-size:15px}
 .sumula b{white-space:nowrap}.sumula .nao{color:#b01b12}
 .dif{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.dif .op{justify-content:center;padding:6px 4px;margin:0 0 6px}
+.dif.quatro,.dif.dois{grid-template-columns:repeat(2,minmax(0,1fr))}
+.duelo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px}
+.duelo button{display:grid;justify-items:center;gap:2px;padding:10px 6px;border:3px solid var(--tinta);background:var(--azul2);color:var(--cal);font:500 14px/1.2 Barlow,sans-serif;cursor:pointer}
+.duelo button[aria-pressed=true]{background:var(--cal);color:var(--tinta);outline:3px solid var(--amarelo)}
+.duelo img{width:64px;height:64px}.duelo b{font:400 24px/1 var(--px);text-align:center}
+.clubes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 14px}
+.clubes button{display:grid;justify-items:center;align-content:start;gap:2px;padding:7px 3px;min-height:78px;border:2px solid var(--tinta);background:var(--cal);color:var(--tinta);font:700 13px/1.1 Barlow,sans-serif;cursor:pointer;text-align:center}
+.clubes button[aria-pressed=true]{background:var(--amarelo)}.clubes img{width:40px;height:40px}
 .escada{list-style:none;margin:0 0 14px;padding:0}
 .escada li{display:flex;justify-content:space-between;gap:10px;padding:8px 12px;margin-bottom:4px;background:var(--azul2);font-weight:700}
 .escada li[data-e=aqui]{background:var(--amarelo);color:var(--tinta)}

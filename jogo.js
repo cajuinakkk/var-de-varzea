@@ -26,10 +26,44 @@ const novaCarreira = () => ({ ...structuredClone(base), dif, carreira: 1, sem: 1
 let jogo = [];
 const semAcento = n => n.toLowerCase().normalize('NFD').replace(/[^a-z]/g, '');
 const nomeia = tx => tx.replace(/Poeirão/g, '\u0001').replace(/Baixada/g, '\u0002').replace(/poeirao/g, '\u0003').replace(/baixada/g, '\u0004').replace(/\u0001/g, S.times[0]).replace(/\u0002/g, S.times[1]).replace(/\u0003/g, semAcento(S.times[0])).replace(/\u0004/g, semAcento(S.times[1]));
+/* ---------- times reais ---------- */
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), media = k => { const n = k.p === 'listras' || k.p === 'faixas' ? .5 : .12, a = rgb(k.c1), b = rgb(k.c2); return a.map((v, i) => v * (1 - n) + b[i] * n); };
+const longe = (a, b) => Math.hypot(...a.map((v, i) => v - b[i])), claro = h => { const [r, g, b] = rgb(h); return r * .3 + g * .59 + b * .11 > 150; };
+function uniformes(a, b) { // se as camisas se confundem, o visitante joga de reserva
+  const A = CLUBES[a], B = CLUBES[b]; if (longe(media(A), media(B)) > 105) return [A, B, false];
+  const R = RESERVAS[b]; if (R && longe(media(A), media(R)) > 105) return [A, { ...R, id: b + '-reserva' }, true];
+  const cor = [B.c2, B.c1].find(c => !claro(c)) || '#1b191e', op = longe(rgb('#f7f4ea'), media(A)) > 105 ? '#f7f4ea' : [cor, '#1b191e'].sort((x, y) => longe(rgb(y), media(A)) - longe(rgb(x), media(A)))[0], det = op === '#f7f4ea' ? cor : '#f7f4ea';
+  return [A, { ...B, id: b + '-reserva' + op, p: 'liso', c1: op, c2: det, c3: det, calcao: op, meia: op }, true];
+}
+const elencos = {};
+function elenco(id) { // seis jogadores: craques conhecidos e, onde falta, inventados sempre iguais
+  if (elencos[id]) return elencos[id]; let n = [...id].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619), 2166136261); const sorte = m => { n = n + 0x6D2B79F5 | 0; let t = Math.imul(n ^ n >>> 15, 1 | n); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) % m; };
+  const br = LIGAS.a.ids.includes(id) || LIGAS.b.ids.includes(id), lista = INVENTADOS[br ? 'br' : 'es'], usados = new Set();
+  return elencos[id] = [0, 1, 2, 3, 4, 5].map(i => {
+    let j = CRAQUES[id]?.[i]; if (!j || j === '-') { let q = sorte(lista.length); while (usados.has(q)) q = (q + 1) % lista.length; usados.add(q); const ap = br ? lista[q].split(' ')[0] + ['', '', ' Jr', ' Baiano', ' Gaúcho', ' Mineiro', ' Carioca', ' Paulista'][sorte(8)] : lista[q].replace(/ \S+$/, ' ') + lista[sorte(lista.length)].split(' ').pop(); j = `${ap} ${sorte(br ? 4 : 3)}${'pppccg'[sorte(6)]}${sorte(3) ? '' : 'b'}${sorte(9) ? '' : 'k'}${i === 1 ? 'G' : ''}`; }
+    const m = j.match(/^(.*) (\d)([a-zA-Z]*)$/), v = m[3]; return { nome: m[1], real: !!CRAQUES[id]?.[i] && CRAQUES[id][i] !== '-', corpo: i === 0 ? 'G' : v.includes('G') ? 'B' : 'A', vis: { t: +m[2], c: 'pclrg'.split('').find(x => v.includes(x)) || 'p', b: v.includes('b'), k: v.includes('k'), f: v.includes('f') } };
+  });
+}
+const semSinal = n => n.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+function batiza(L) { // troca os personagens fixos pelos craques dos clubes escolhidos
+  if (!S.real) return L; let tx = JSON.stringify(L);
+  for (const [id, ns] of Object.entries(APELIDO)) {
+    const a = L.atores.find(a => a.id === id), lado = a && 'AB'.includes(a.time) ? a.time : LADO[id], j = elenco(S.real[lado === 'A' ? 0 : 1])[PAPEL[id]];
+    for (const n of ns) tx = tx.split(n).join(j.nome); tx = tx.replace(new RegExp(`(@[a-z_]*)${semSinal(ns[ns.length - 1])}`, 'g'), '$1' + semSinal(j.nome));
+  }
+  S.real.forEach((id, i) => { if (CLUBES[id].art !== 'a') return; const n = S.times[i].replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); // concordância: do Ponte Preta → da Ponte Preta
+    for (const [m, f] of [['do', 'da'], ['no', 'na'], ['ao', 'à'], ['pelo', 'pela'], ['o', 'a'], ['O', 'A'], ['Do', 'Da'], ['No', 'Na']]) tx = tx.replace(new RegExp(`(^|[^\\p{L}])${m} (?=${n})`, 'gu'), `$1${f} `);
+    tx = tx.split(S.times[i] + ' inteiro').join(S.times[i] + ' inteira').split(S.times[i] + ' parece mais compacto, mais confiante e mais numeroso').join(S.times[i] + ' parece mais compacta, mais confiante e mais numerosa'); });
+  const N = JSON.parse(tx); N.atores = N.atores.filter(a => a.id !== 'presidente'); return N;
+}
+function veste(a, i) { // corpo, rosto e nome de cada boneco na partida real
+  if (!S.real) return a; if (a.time === 'N') { a.nome = elenco(S.real[1])[0].nome; return a; } const lado = a.time === 'G' ? (/b$/i.test(a.id) ? 1 : 0) : a.time === 'A' ? 0 : a.time === 'B' ? 1 : -1; if (lado < 0) return a;
+  const e = elenco(S.real[lado]), p = PAPEL[a.id], j = e[a.time === 'G' ? 0 : p ?? 1 + i % 5]; a.vis = j.vis; if (a.time !== 'G') a.corpo = j.corpo; if (a.nome) a.nome = j.nome; return a;
+}
 function preparaJogo() { // monta os lances, as camisas e o campo da partida atual
-  jogo = S.lista.map(([t, v]) => JSON.parse(nomeia(JSON.stringify(v ? { ...CENAS[t], ...VARIANTES[t] } : CENAS[t]))));
-  Campo.times(...S.times); Campo.monta(S.nivel);
-  const [A, B] = S.times.map(n => TIMES[n]), p = $('#placar').style; p.setProperty('--ca', A[0]); p.setProperty('--ta', A[4]); p.setProperty('--cb', B[0]); p.setProperty('--tb', B[4]);
+  jogo = S.lista.map(([t, v]) => batiza(JSON.parse(nomeia(JSON.stringify(v ? { ...CENAS[t], ...VARIANTES[t] } : CENAS[t])))));
+  const kits = S.real && uniformes(...S.real); Campo.times(...(kits || S.times)); Campo.monta(S.nivel);
+  const [A, B] = kits ? kits.slice(0, 2).map(k => [k.c1, 0, 0, 0, claro(k.c1) ? '#24130c' : '#fff']) : S.times.map(n => TIMES[n]), p = $('#placar').style; p.setProperty('--ca', A[0]); p.setProperty('--ta', A[4]); p.setProperty('--cb', B[0]); p.setProperty('--tb', B[4]);
   $('#na').textContent = S.times[0]; $('#nb').textContent = S.times[1];
 }
 const lance = () => jogo[S.i] || jogo[jogo.length - 1] || LANCES[0], fim = () => S.i >= jogo.length - 1, tem = id => S.itens?.includes(id);
@@ -86,7 +120,7 @@ function atoresEm(L, t) {
     });
     if (!L.atores.some(a => a.id === 'goleiro' + time.toLowerCase())) out.push({ id: 'g' + time, x: time === 'A' ? .9 : 43.1, y: 14 + (bola.y - 14) * .12, time: 'G', pose: 'para', tipo: 2, dir: time === 'A' ? 1 : -1, q: 0 });
   }
-  return out;
+  return S.real ? out.map(veste) : out;
 }
 
 const objetosEm = (L, t) => (L.objetos || []).filter(o => t >= (o.de || 0));
@@ -109,7 +143,7 @@ function enxerga(L, t) {
 
 /* ---------- laço ---------- */
 let W = 400, H = 300, esc = 2, nit = 2; // esc: css por unidade; nit: pixels reais por unidade
-const mede = () => { const r = tela.getBoundingClientRect(); esc = r.width < 560 ? 1.4 : Math.max(2, r.width / 460); W = Math.max(120, Math.round(r.width / esc)); H = Math.max(100, Math.round(r.height / esc)); nit = esc * Math.min(2, devicePixelRatio || 1); const pw = Math.round(W * nit), ph = Math.round(H * nit); if (tela.width !== pw) tela.width = pw; if (tela.height !== ph) tela.height = ph; };
+const mede = () => { const r = tela.getBoundingClientRect(); esc = (r.width < 560 ? 1.4 : Math.max(2, r.width / 460)) * (fase === 'vestiario' ? (r.width < 560 ? 1.05 : 1.4) : 1); W = Math.max(120, Math.round(r.width / esc)); H = Math.max(100, Math.round(r.height / esc)); nit = esc * Math.min(2, devicePixelRatio || 1); const pw = Math.round(W * nit), ph = Math.round(H * nit); if (tela.width !== pw) tela.width = pw; if (tela.height !== ph) tela.height = ph; };
 const olhoRO = new ResizeObserver(mede); olhoRO.observe(tela);
 let antes = 0;
 function quadro(agora) {
@@ -140,6 +174,7 @@ function move(dt) {
 }
 const surto = () => Math.max(0, Math.min(1, (52 - S.men) / 45));
 function pinta(L) {
+  if (fase === 'vestiario') return pintaVestiario();
   const tt = fase === 'abertura' || fase === 'folga' ? relogio * .45 % 3 : t, atores = atoresEm(L, tt), bola = bolaEm(L, tt);
   const parado = fase === 'abertura' || fase === 'folga';
   for (const a of atores) if (poses[a.id]) a.pose = poses[a.id];
@@ -169,18 +204,18 @@ const atualiza = () => {
   $('#gols').textContent = `${S.a} x ${S.b}`; $('#relogio').textContent = lance().min + "'"; app.classList.toggle('surto', S.men < 25);
 };
 const muda = d => ATR.map(([k, n], i) => { const a = S[k], v = Math.round((d[i] || 0) * (d[i] > 0 ? D().ganho : D().perda) * (d[i] > 0 ? S.carreira ? 1.05 - a / 118 : 1.12 - a / 135 : S.carreira ? .95 + S.nivel * .15 : 1)); S[k] = Math.max(0, Math.min(100, a + v)); const r = S[k] - a; return r ? `<li class="${r > 0 ? 'p' : 'm'}">${n} ${r > 0 ? '+' : '−'}${Math.abs(r)}</li>` : ''; }).join('');
-const setaFase = f => { fase = f; app.classList.toggle('rolando', f === 'rolando'); $('#olho').hidden = !(f === 'rolando' && lance().foco); $('#ajuda').hidden = !(f === 'rolando' && S.i === 0 && !(S.sem > 1)); };
+const setaFase = f => { fase = f; app.classList.toggle('rolando', f === 'rolando'); mede(); $('#olho').hidden = !(f === 'rolando' && lance().foco); $('#ajuda').hidden = !(f === 'rolando' && S.i === 0 && !(S.sem > 1)); };
 
 function abertura() {
   S = novo(); preparaJogo(); setaFase('abertura'); $('#logo').hidden = $('#heroi').hidden = false; $('#heroi').src = Campo.retrato('J.vermelho'); $('#placar').hidden = $('#barras').hidden = true; app.classList.remove('surto'); blecaute = false; bando = null;
   const f = guarda.le('var-finais', []), sv = guarda.le('var-carreira', null);
   show(`<h2>Hoje o juiz é você</h2><p>O juiz titular sumiu na quinta-feira e ninguém quer falar sobre isso.</p>
   <div class="dif" role="group" aria-label="Dificuldade">${Object.entries(DIFICULDADES).map(([k, x]) => `<button class="op" data-d="${k}" aria-pressed="${k === dif}">${x.nome}</button>`).join('')}</div><p class="mini" id="difdesc">${DIFICULDADES[dif].desc}</p>
-  ${sv ? `<button class="op pri" id="continua">Continuar carreira, semana ${sv.sem} (${(DIFICULDADES[sv.dif] || DIFICULDADES.varzea).nome})</button>` : ''}<button class="op ${sv ? '' : 'pri'}" id="carreira">Começar carreira${sv ? ' do zero' : ''}</button><button class="op" id="vai">Jogar partida avulsa, 10 lances</button>
+  ${sv ? `<button class="op pri" id="continua">Continuar carreira, semana ${sv.sem} (${(DIFICULDADES[sv.dif] || DIFICULDADES.varzea).nome})</button>` : ''}<button class="op ${sv ? '' : 'pri'}" id="carreira">Começar carreira${sv ? ' do zero' : ''}</button><button class="op" id="vai">Jogar partida avulsa, 10 lances</button><button class="op" id="escolhe">Escolher o jogo: times reais</button>
   <div class="papel"><p><b>Corra para ver de lado.</b> Longe, atrás ou com gente na frente, você só enxerga poeira.</p><p><b>Marque e dê o cartão certo.</b> Cada decisão mexe nos quatro atributos.</p><p><b>O VAR é o Cleitinho.</b> O celular dele vive com uns 3% de bateria: cada consulta gasta 1% e um minuto de jogo.</p><p><b>Guarde as paralisações na cabeça.</b> No fim, o acréscimo é com você.</p><p><b>Na carreira,</b> são seis semanas: reputação sobe de campeonato, dinheiro paga aluguel e saúde mental não tem reembolso.</p></div>
   <label class="chk"><input type="checkbox" id="calma" ${semTempo ? 'checked' : ''}> Jogar sem cronômetro nas decisões</label>
   <p class="mini">Finais descobertos: ${f.length} de 6${f.length ? ' (' + f.map(k => FINAIS[k]?.nome).filter(Boolean).join(', ') + ')' : ''}.</p>`,
-  { '[data-d]': b => { dif = b.dataset.d; guarda.poe('var-dificuldade', dif); som('clique'); painel.querySelectorAll('[data-d]').forEach(x => x.setAttribute('aria-pressed', x === b)); $('#difdesc').textContent = DIFICULDADES[dif].desc; }, '#vai': () => { som('apito'); S = novo(); preparaJogo(); chamada(); }, '#carreira': () => { som('apito'); S = novaCarreira(); convoca(); }, '#continua': () => { som('apito'); S = sv; retoma(); } });
+  { '[data-d]': b => { dif = b.dataset.d; guarda.poe('var-dificuldade', dif); som('clique'); painel.querySelectorAll('[data-d]').forEach(x => x.setAttribute('aria-pressed', x === b)); $('#difdesc').textContent = DIFICULDADES[dif].desc; }, '#vai': () => { som('apito'); S = novo(); preparaJogo(); chamada(); }, '#escolhe': () => { som('clique'); vestiario(); }, '#carreira': () => { som('apito'); S = novaCarreira(); convoca(); }, '#continua': () => { som('apito'); S = sv; retoma(); } });
   $('#calma').addEventListener('change', e => { semTempo = e.target.checked; guarda.poe('var-sem-tempo', semTempo); });
 }
 function chamada() {
@@ -241,12 +276,12 @@ function apita(L) {
   if (m.certo && usouVar) nota += (nota ? ' ' : '') + 'Obrigado, Cleitinho.';
   const res = { L, m, certo: !!m.certo && cOk, quase: (m.certo && !cOk) || m.meio, ef, nota, gol: m.gol, dec: m.rot + (cartao === 'nenhum' ? '' : ' e ' + cartao), par: L.parada || 0 };
   som('apito'); gesto = cartao === 'nenhum' ? 'apito' : cartao;
-  if ((!m.certo && !m.meio) || cartao === 'vermelho') { const alvoB = L.atores.find(a => NOMES[a.id] && m.alvo.startsWith(NOMES[a.id])); rodinha(res, m.favor === 'A' ? 'B' : m.favor === 'B' ? 'A' : alvoB ? (alvoB.id === 'goleirob' ? 'B' : alvoB.time === 'G' ? 'A' : alvoB.time) : 'A'); }
+  if ((!m.certo && !m.meio) || cartao === 'vermelho') { const alvoB = L.atores.find(a => NOMES[a.id] && (m.alvo.startsWith(NOMES[a.id]) || S.real && a.id in PAPEL && elenco(S.real[a.time === 'A' || a.id === 'goleiroa' ? 0 : 1])[PAPEL[a.id]].nome === m.alvo)); rodinha(res, m.favor === 'A' ? 'B' : m.favor === 'B' ? 'A' : alvoB ? (alvoB.id === 'goleirob' ? 'B' : alvoB.time === 'G' ? 'A' : alvoB.time) : 'A'); }
   else resultado(res);
 }
 function rodinha(r, time) {
   setaFase('rodinha'); bando = { time, f: 0 }; som('vaia');
-  show(`<h2>Fechou a rodinha</h2><p>O ${S.times[time === 'A' ? 0 : 1]} inteiro veio conversar. Todos ao mesmo tempo, todos com o dedo na sua cara.</p>
+  show(`<h2>Fechou a rodinha</h2><p>${S.real && CLUBES[S.real[time === 'A' ? 0 : 1]].art === 'a' ? 'A' : 'O'} ${S.times[time === 'A' ? 0 : 1]} ${S.real && CLUBES[S.real[time === 'A' ? 0 : 1]].art === 'a' ? 'inteira' : 'inteiro'} veio conversar. Todos ao mesmo tempo, todos com o dedo na sua cara.</p>
   <button class="op" data-r="0">Explicar a marcação</button><button class="op" data-r="1">Encarar em silêncio</button><button class="op" data-r="2">Amarelo para o que gritou mais alto</button>`,
   { '[data-r]': b => { const i = +b.dataset.r, forte = S.aut >= 45 || tem('apito'); const x = [[3, -1, 0, -5], forte ? [0, 5, 0, -1] : [-1, -5, 0, -7], [-3, 4, 0, -2]][i];
     r.ef = r.ef.map((v, j) => v + x[j]); r.roda = ['Você explicou. Eles discordaram, mas por escrito.', forte ? 'Você encarou. Um a um, foram lembrando de compromissos.' : 'Você encarou. Eles encararam de volta. Eram onze.', 'O que gritou mais alto era o roupeiro. Levou amarelo mesmo assim.'][i]; bando = null; resultado(r); } });
@@ -279,7 +314,7 @@ function acrescimo(L) {
       prazo = 0; const d = minutos - S.par, verdade = `Foram ${S.par} minuto${S.par === 1 ? '' : 's'} de paralisação. Você deu ${minutos}.`;
       const r = Math.abs(d) <= 1 ? { certo: true, ef: [9, 8, 2, 2], m: { texto: 'Conta certa. Seu Valdir confere nos dedos, confere de novo e fica quieto.', manchete: 'Árbitro acerta acréscimo e assusta matemáticos do bairro', post: ['@regra_na_unha', 'eu conferi. bateu. tô emocionado'] } }
         : d < 0 ? { quase: d > -4, ef: [-5, -6, 0, -4], m: { texto: 'Acabou cedo. Quem precisava de um gol agora precisa de você, no estacionamento.', manchete: 'Jogo termina antes do pastel ficar pronto', post: ['@dona_neide', 'Encalhou quarenta pastel. Obrigada, viu.'] } }
-        : { quase: d < 4, gol: S.a > S.b ? 'B' : 'A', ef: [-6, -6, S.flags.suborno && S.a <= S.b ? -9 : -2, -5], m: { texto: `O jogo não acabava nunca. No último minuto inventado, saiu gol do ${S.times[S.a > S.b ? 1 : 0]}.`, manchete: 'Acréscimo de juiz vira o segundo turno', post: ['@tiozao_do_alambrado', 'cheguei em casa e a novela já era outra'] } };
+        : { quase: d < 4, gol: S.a > S.b ? 'B' : 'A', ef: [-6, -6, S.flags.suborno && S.a <= S.b ? -9 : -2, -5], m: { texto: `O jogo não acabava nunca. No último minuto inventado, saiu gol ${S.real && CLUBES[S.real[S.a > S.b ? 1 : 0]].art === 'a' ? 'da' : 'do'} ${S.times[S.a > S.b ? 1 : 0]}.`, manchete: 'Acréscimo de juiz vira o segundo turno', post: ['@tiozao_do_alambrado', 'cheguei em casa e a novela já era outra'] } };
       som('apito'); resultado({ L, dec: `+${minutos} min`, verdade, ...r });
     } });
 }
@@ -296,8 +331,49 @@ function final(k) {
   setaFase('final'); bando = null; blecaute = k === 'sumiu'; checkpoint = null; atualiza(); som(k === 'internacional' ? 'gol' : 'vaia');
   const f = FINAIS[k], fs = guarda.le('var-finais', []); if (!fs.includes(k)) { fs.push(k); guarda.poe('var-finais', fs); }
   show(`<div class="gente">${foto(f.img)}<div><p class="mini">Seu final</p><h2>${f.nome}</h2></div></div><div class="papel"><h3>${f.manchete}</h3><p>${f.texto}</p>${extra ? `<p>${extra}</p>` : ''}</div>
-  ${S.carreira ? historico() : `<div class="papel"><h3>Súmula: Poeirão ${S.a} x ${S.b} Baixada</h3><p>${S.log.filter(l => l.ok === 2).length} de 10 decisões certas.</p><ul class="sumula">${S.log.map((l, i) => `<li><span>${l.min}'</span><span>${l.n}<br><span class="mini">${l.d}</span></span><b class="${l.ok ? '' : 'nao'}">${['Errou', 'Quase', 'Certo'][l.ok]}</b></li>`).join('')}</ul></div>`}
-  <button class="op pri" id="denovo">Voltar ao início</button><p class="mini">Finais descobertos: ${fs.length} de 6.</p>`, { '#denovo': abertura });
+  ${S.carreira ? historico() : `<div class="papel"><h3>Súmula: ${S.times[0]} ${S.a} x ${S.b} ${S.times[1]}</h3><p>${S.log.filter(l => l.ok === 2).length} de 10 decisões certas.</p><ul class="sumula">${S.log.map((l, i) => `<li><span>${l.min}'</span><span>${l.n}<br><span class="mini">${l.d}</span></span><b class="${l.ok ? '' : 'nao'}">${['Errou', 'Quase', 'Certo'][l.ok]}</b></li>`).join('')}</ul></div>`}
+  ${S.real ? '<button class="op pri" id="outro">Escolher outro jogo</button>' : ''}<button class="op ${S.real ? '' : 'pri'}" id="denovo">Voltar ao início</button><p class="mini">Finais descobertos: ${fs.length} de 6.</p>`, { '#denovo': abertura, '#outro': () => { som('clique'); vestiario(); } });
+}
+
+/* ---------- escolha do jogo ---------- */
+const CAMPOS = ['Terrão', 'Campo da prefeitura', 'Estádio', 'Arena'];
+let escolha = { liga: 'a', vaga: 0, ids: ['fla', 'pal'], campo: 2, ...guarda.le('var-escolha', {}) };
+if (!LIGAS[escolha.liga] || escolha.ids?.some(i => !CLUBES[i]) || escolha.ids?.length !== 2) escolha = { liga: 'a', vaga: 0, ids: ['fla', 'pal'], campo: 2 };
+escolha.campo = CAMPOS[escolha.campo] ? +escolha.campo : 2;
+const camisas = {};
+function camisa(k) { // miniatura do uniforme para a lista
+  if (camisas[k.id]) return camisas[k.id]; const c = document.createElement('canvas'); c.width = c.height = 48; const g = c.getContext('2d'), cs = [k.c1, k.c2, k.c3];
+  const forma = () => { g.beginPath(); [[15, 5], [20, 9], [28, 9], [33, 5], [46, 14], [40, 24], [35, 20], [35, 43], [13, 43], [13, 20], [8, 24], [2, 14]].forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y)); g.closePath(); };
+  g.save(); forma(); g.clip(); for (let x = 0; x < 48; x++) for (let y = 0; y < 48; y++) { g.fillStyle = cs[Campo.DESENHO[k.p]((x - 24) / 24, (y - 6) / 37, k)]; g.fillRect(x, y, 1, 1); } g.fillStyle = 'rgba(0,0,0,.14)'; g.fillRect(30, 0, 18, 48); g.restore();
+  g.strokeStyle = k.c2; g.lineWidth = 3; g.beginPath(); g.arc(24, 5, 6, .3, 2.84); g.stroke(); forma(); g.strokeStyle = '#24130c'; g.lineWidth = 2; g.stroke(); return camisas[k.id] = c.toDataURL();
+}
+function mostraTimes() { const [A, B, res] = uniformes(...escolha.ids); S = { ...novo(), real: [...escolha.ids], nivel: escolha.campo, times: escolha.ids.map(i => CLUBES[i].nome), lista: [] }; Campo.times(A, B); Campo.monta(escolha.campo); return res; }
+function vestiario() {
+  const reserva = mostraTimes(); setaFase('vestiario'); $('#logo').hidden = $('#heroi').hidden = $('#placar').hidden = $('#barras').hidden = true; bando = null; blecaute = false; app.classList.remove('surto'); guarda.poe('var-escolha', escolha);
+  const craques = i => elenco(escolha.ids[i]).map(j => j.nome).join(', '), L = LIGAS[escolha.liga], ordem = [...L.ids].sort((a, b) => CLUBES[a].nome.localeCompare(CLUBES[b].nome, 'pt'));
+  show(`<h2>Escolha o jogo</h2><div class="duelo" role="group" aria-label="Vaga que você está escolhendo">${[0, 1].map(i => `<button data-vaga="${i}" aria-pressed="${escolha.vaga === i}"><img src="${camisa(i && reserva ? uniformes(...escolha.ids)[1] : CLUBES[escolha.ids[i]])}" alt=""><b>${CLUBES[escolha.ids[i]].nome}</b><span>${i ? 'Visitante' : 'Mandante'}${i && reserva ? ', de reserva' : ''}</span></button>`).join('')}</div>
+  <button class="op pri" id="joga">Apitar este jogo</button>
+  <div class="dif quatro" role="group" aria-label="Competição">${Object.entries(LIGAS).map(([k, x]) => `<button class="op" data-liga="${k}" aria-pressed="${k === escolha.liga}">${x.nome}</button>`).join('')}</div>
+  <p class="mini">${ordem.length} clubes de 2026. Toque para pôr de ${escolha.vaga ? 'visitante' : 'mandante'}.</p>
+  <div class="clubes">${ordem.map(i => `<button data-clube="${i}" aria-pressed="${escolha.ids.includes(i)}"><img src="${camisa(CLUBES[i])}" alt=""><span>${CLUBES[i].nome}</span></button>`).join('')}</div>
+  <p><b>Campo</b></p><div class="dif dois" role="group" aria-label="Campo">${CAMPOS.map((n, i) => `<button class="op" data-campo="${i}" aria-pressed="${i === escolha.campo}">${n}</button>`).join('')}</div>
+  <div class="papel mini"><p><b>${CLUBES[escolha.ids[0]].nome}:</b> ${craques(0)}.</p><p><b>${CLUBES[escolha.ids[1]].nome}:</b> ${craques(1)}.</p></div>
+  <button class="op" id="sorte">Sortear um jogo</button><button class="op" id="sai">Voltar</button>
+  <p class="mini">Paródia de fã. Os craques são caricaturas com nomes inventados, e nada aqui tem ligação com clubes, atletas ou competições.</p>`, {
+    '[data-vaga]': b => { escolha.vaga = +b.dataset.vaga; revestir(`[data-vaga="${escolha.vaga}"]`); }, '[data-liga]': b => { escolha.liga = b.dataset.liga; revestir(`[data-liga="${escolha.liga}"]`); }, '[data-campo]': b => { escolha.campo = +b.dataset.campo; revestir(`[data-campo="${escolha.campo}"]`); },
+    '[data-clube]': b => { const id = b.dataset.clube, v = escolha.vaga; if (escolha.ids[1 - v] === id) escolha.ids.reverse(); else escolha.ids[v] = id; escolha.vaga = 1 - v; revestir(`[data-clube="${id}"]`); },
+    '#sorte': () => { escolha.ids = sorteia(L.ids).slice(0, 2); revestir('#sorte'); $('#mesa').scrollTop = 0; }, '#sai': () => { som('clique'); abertura(); },
+    '#joga': () => { som('apito'); const pega = (ev, n) => sorteia(Object.keys(CENAS).filter(t => t !== ULTIMO && !FORA_DO_REAL.includes(t) && !!CENAS[t].evento === ev)).slice(0, n); mostraTimes(); S.lista = [...pega(false, 6), ...pega(true, 3)].map(cena).sort((a, b) => CENAS[a[0]].min - CENAS[b[0]].min).concat([[ULTIMO, 0]]); preparaJogo(); chamada(); } });
+}
+function revestir(foco) { som('clique'); const y = $('#mesa').scrollTop; vestiario(); $('#mesa').scrollTop = y; painel.querySelector(foco)?.focus({ preventScroll: true }); }
+function pintaVestiario() { // os dois times perfilados, cada um se aquecendo no seu ritmo
+  const atores = [], passo = W < 260 ? 1.22 : 1.5;
+  for (const lado of [0, 1]) elenco(escolha.ids[lado]).forEach((j, i) => {
+    const d = (i - 2.5) * passo, f = Math.floor((relogio + i * .7 + lado * .4) / 1.5) % 4, pose = calmo ? 'para' : ['para', 'corre', 'para', 'bracos'][f];
+    atores.push({ id: lado + '-' + i, x: 22 + d + (lado ? 3.2 : -3), y: 14 - d + (lado ? 3.2 : -3), time: i ? 'AB'[lado] : 'G', corpo: j.corpo, vis: j.vis, kit: null, pose, dir: i < 3 ? 1 : -1, tipo: i, q: Math.floor(relogio * 9 + i) % 4, nome: j.nome, mini: 1, sobe: i % 2 * 9.5 - 3 });
+  });
+  const [x, y] = Campo.iso(22, 14); cam = [x, y - 24];
+  Campo.desenha(ctx, W, H, { atores, bola: { x: 22, y: 14 }, cam, t: relogio, noite: 0, surto: 0, festa: false }, nit);
 }
 
 /* ---------- carreira ---------- */
@@ -359,7 +435,7 @@ tela.addEventListener('pointerdown', e => { tela.setPointerCapture(e.pointerId);
 tela.addEventListener('pointermove', e => { if (e.buttons) mira(e); });
 $('#mudo').addEventListener('click', e => { mudo = !mudo; e.target.textContent = mudo ? 'Som desligado' : 'Som ligado'; e.target.setAttribute('aria-pressed', mudo); });
 
-const boot = d => { if (d?.S) { S = d.S; if (S.carreira) retoma(); else { S.lista ? preparaJogo() : (S = novo(), preparaJogo()); chamada(); } } else abertura(); };
+const boot = d => { if (d?.S) { S = d.S; if (S.carreira) retoma(); else { S.lista?.length ? preparaJogo() : (S = novo(), preparaJogo()); chamada(); } } else abertura(); };
 S.lista && preparaJogo(); document.fonts?.load('400 19px "Jersey 10"').then(() => Campo.monta(S.nivel)).catch(() => {});
 mede();
 Campo.pronto.then(() => {
@@ -367,5 +443,5 @@ Campo.monta(S.nivel);
 if (window.claude?.hot?.ready) window.claude.hot.ready(boot); else boot(window.claude?.hot?.data);
 });
 requestAnimationFrame(quadro);
-if (location.protocol === 'file:' || location.hostname === 'localhost') window.__jogo = { get S() { return S; }, get viu() { return viu; }, get fase() { return fase; }, poe(x) { Object.assign(S, x); atualiza(); }, vai(i) { S.i = i; chamada(); }, juiz: () => juiz, lance, enxerga, monta() { preparaJogo(); chamada(); }, set t(v) { t = v; }, pula(v) { t = lance().dur; viu = v; } };
+if (location.protocol === 'file:' || location.hostname === 'localhost') window.__jogo = { get S() { return S; }, get viu() { return viu; }, get fase() { return fase; }, poe(x) { Object.assign(S, x); atualiza(); }, vai(i) { S.i = i; chamada(); }, juiz: () => juiz, lance, enxerga, monta() { preparaJogo(); chamada(); }, prepara: preparaJogo, set t(v) { t = v; }, pula(v) { t = lance().dur; viu = v; } };
 }
