@@ -114,7 +114,7 @@ const Bairro = (() => {
       if (o.poste) { ctx.beginPath(); ctx.ellipse(x, y, 5, 2.4, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#24130c'; ctx.fillRect(x - 1.6, y - 62, 3.2, 62); ctx.fillRect(x - 1, y - 62, 13, 2.6); ctx.fillStyle = c.noite > .3 ? '#ffe9a0' : '#d8d2c0'; ctx.fillRect(x + 7, y - 60, 6, 3.4); continue; }
       if (o.img && !o.gente) { const sobe = o.pista ? 4 + Math.sin(c.t * 3) * 3 : 0; if (o.pista) { ctx.fillStyle = `rgba(255,236,150,${.25 + Math.sin(c.t * 5) * .15})`; ctx.beginPath(); ctx.ellipse(x, y, 16, 8, 0, 0, 7); ctx.fill(); } Campo.carimba(ctx, o.img, x, y - sobe, k, { dir: o.dir || 1 }); continue; }
       ctx.beginPath(); ctx.ellipse(x, y - 1, o.time === 'K' ? 40 : 13, o.time === 'K' ? 11 : 5, 0, 0, 7); ctx.fill(); let alt = 46;
-      if (o.img) Campo.carimba(ctx, o.img, x, y - 6 - Math.abs(Math.sin(c.t * 4)) * 4, k); else { const corre = o.pose === 'corre', s = Campo.boneco(ctx, o, x, y - (corre ? [0, 3, 0, 2][o.q] : 0), k, corre ? [.05, 0, -.05, 0][o.q] : 0, c.t); alt = Math.min(s.h, 60); }
+      if (o.img) Campo.carimba(ctx, o.img, x, y - 6 - Math.abs(Math.sin(c.t * 4)) * 4, k); else { const corre = o.pose === 'corre', s = Campo.boneco(ctx, o, x, y - (corre ? [0, 3, 0, 2][o.q] : 0), k, corre ? [.05, 0, -.05, 0][o.q] : 0, c.t); alt = s.alto; }
       if (o.nome || o.fala) letreiros.push([o, x, y, alt]);
     }
     for (const [o, x, y, alt] of letreiros) {
