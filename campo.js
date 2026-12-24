@@ -75,7 +75,9 @@ const Campo = (() => {
   }
   const LISO = {}, POR_TOM = [0, 1, 2, 3].map(t => ({ t }));
   const existe = n => n in ATLAS_POS;
-  function nomeDe(time, pose, q, tipo) {
+  // se o personagem não tem a pose pedida, usa o primeiro desenho dele
+  function nomeDe(time, pose, q, tipo) { const n = escolhePose(time, pose, q, tipo); return existe(n) ? n : Object.keys(ATLAS_POS).find(k => k.startsWith(time + '.')); }
+  function escolhePose(time, pose, q, tipo) {
     if (time === 'J' && pose === 'corre') return 'J.corre' + [0, 1, 2, 1][q];
     if (pose === 'corre' && q % 2 && existe(time + '.passa')) return time + '.passa';
     if (pose === 'corre') { const n = `${time}.corre${(time === 'C' ? q >> 1 : tipo) % 2}`; return existe(n) ? n : existe(time + '.corre0') ? time + '.corre0' : time + '.para'; }
@@ -88,6 +90,8 @@ const Campo = (() => {
     const s = figura(nome, k, vis, modo, f, kit); if (VIRADO.has(nome)) dir = -dir;
     ctx.save(); ctx.translate(x, y); if (gira) ctx.rotate(gira); if (dir < 0 || estica !== 1) ctx.scale(dir < 0 ? -1 : 1, estica); ctx.drawImage(s.c, -s.ax, -s.h, s.w, s.h); ctx.restore(); return s;
   }
+  /* boneco avulso, usado no bairro: escolhe a pose e desenha */
+  function boneco(ctx, a, x, y, k, gira, t) { return carimba(ctx, nomeDe(a.time, a.pose, a.q || 0, a.tipo || 0), x, y, k, { dir: a.dir, vis: a.vis || POR_TOM[(a.tipo || 0) % 4], kit: KIT[a.time] || null, gira, estica: a.pose === 'para' ? 1 + Math.sin(t * 3.2 + (a.tipo || 0)) * .014 : 1 }); }
   const retratos = {};
   function retrato(nome) { // imagem para o painel, nas cores originais
     if (!atlas) return ''; if (retratos[nome]) return retratos[nome];
@@ -224,5 +228,5 @@ const Campo = (() => {
       if (c.surto > .55 && Math.floor(c.t / 2.6) % 2) { const s = ['eles sabem onde você mora', 'foi pênalti', 'ladrão', 'olha pra gente', 'o cachorro viu tudo'], i = Math.floor(c.t / 5.2); ctx.font = '400 21px "Jersey 10", monospace'; ctx.textAlign = 'center'; ctx.fillStyle = `rgba(255,120,100,${.5 + p * .4})`; ctx.fillText(s[i % 5], W * (.35 + (i * 37 % 30) / 100), H * (.3 + (i * 23 % 40) / 100)); }
     }
   }
-  return { LARG, ALT, iso, inv, monta, times, desenha, pronto, retrato, DESENHO };
+  return { LARG, ALT, iso, inv, monta, times, desenha, pronto, retrato, DESENHO, carimba, boneco };
 })();

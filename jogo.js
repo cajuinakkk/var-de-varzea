@@ -159,14 +159,14 @@ function quadro(agora) {
     if (L.apagao && t >= L.T && !blecaute) { blecaute = true; som('choque'); }
     if (t >= L.dur) decide();
   }
-  if (fase === 'acao') passoAcao(dt);
+  if (fase === 'acao') passoAcao(dt); if (fase === 'bairro') passoBairro(dt);
   if (fase === 'decisao' && prazo && !semTempo && !pausado) {
     resta -= dt; const b = $('#tempo'); if (b) { b.firstChild.style.width = Math.max(0, resta / prazo * 100) + '%'; b.classList.toggle('fim', resta < 5); }
     if (resta <= 0) { prazo = 0; estourou(); }
   }
   pinta(L); requestAnimationFrame(quadro);
 }
-const veloz = () => (tem('tenis') ? 9.6 : 7.6) * (talento('pulmao') ? 1.12 : 1);
+const veloz = () => (tem('tenis') ? 9.6 : 7.6) * (talento('pulmao') ? 1.12 : 1) * (S.treino ? 1.08 : 1);
 function move(dt) {
   let dx = 0, dy = 0; const k = c => teclas.has(c), E = k('ArrowLeft') || k('a'), D = k('ArrowRight') || k('d'), C = k('ArrowUp') || k('w'), B = k('ArrowDown') || k('s');
   if (E || D || C || B) { alvo = null; const sx = D - E, sy = B - C; dx = sx + sy; dy = sy - sx; }
@@ -176,7 +176,7 @@ function move(dt) {
 }
 const surto = () => Math.max(0, Math.min(1, (52 - S.men) / 45));
 function pinta(L) {
-  if (fase === 'vestiario') return pintaVestiario();
+  if (fase === 'vestiario') return pintaVestiario(); if (fase === 'bairro') return pintaBairro();
   const tt = fase === 'abertura' || fase === 'folga' ? relogio * .45 % 3 : t, atores = atoresEm(L, tt), bola = bolaEm(L, tt);
   const parado = fase === 'abertura' || fase === 'folga';
   for (const a of atores) if (poses[a.id]) a.pose = poses[a.id];
@@ -207,7 +207,7 @@ const atualiza = () => {
   $('#gols').textContent = `${S.a} x ${S.b}`; $('#relogio').textContent = lance().min + "'"; app.classList.toggle('surto', S.men < 25);
 };
 const muda = d => ATR.map(([k, n], i) => { const a = S[k], v = Math.round((d[i] || 0) * (d[i] > 0 ? D().ganho * (talento('pacto') ? 1.2 : 1) * (k === 'rep' && talento('fama') ? 1.15 : 1) : D().perda * (k === 'men' && talento('sangue') ? .75 : 1)) * (d[i] > 0 ? S.carreira ? 1.05 - a / 118 : 1.12 - a / 135 : S.carreira ? .95 + S.nivel * .15 : 1)); S[k] = Math.max(0, Math.min(100, a + v)); if (k === 'men' && S.men <= 0 && talento('reza') && !S.flags.rezou) { S.flags.rezou = 1; S.men = 25; } const r = S[k] - a; return r ? `<li class="${r > 0 ? 'p' : 'm'}">${n} ${r > 0 ? '+' : '−'}${Math.abs(r)}</li>` : ''; }).join('');
-const setaFase = f => { fase = f; app.classList.toggle('rolando', f === 'rolando' || f === 'acao'); mede(); $('#olho').hidden = !(f === 'acao' || f === 'rolando' && lance().foco); $('#ajuda').hidden = !(f === 'rolando' && S.i === 0 && !(S.sem > 1)); };
+const setaFase = f => { fase = f; app.classList.toggle('rolando', f === 'rolando' || f === 'acao' || f === 'bairro' && !bai?.aberto); mede(); $('#olho').hidden = !(f === 'acao' || f === 'bairro' || f === 'rolando' && lance().foco); $('#ajuda').hidden = !(f === 'rolando' && S.i === 0 && !(S.sem > 1)); };
 
 function abertura() {
   S = novo(); preparaJogo(); setaFase('abertura'); $('#logo').hidden = $('#heroi').hidden = false; $('#heroi').src = Campo.retrato('J.vermelho'); $('#placar').hidden = $('#barras').hidden = true; app.classList.remove('surto'); blecaute = false; bando = null;
@@ -215,9 +215,9 @@ function abertura() {
   show(`<h2>Hoje o juiz é você</h2><p>O juiz titular sumiu na quinta-feira e ninguém quer falar sobre isso.</p>
   <div class="dif" role="group" aria-label="Dificuldade">${Object.entries(DIFICULDADES).map(([k, x]) => `<button class="op" data-d="${k}" aria-pressed="${k === dif}">${x.nome}</button>`).join('')}</div><p class="mini" id="difdesc">${DIFICULDADES[dif].desc}</p>
   ${sv ? `<button class="op pri" id="continua">Continuar carreira, semana ${sv.sem} (${(DIFICULDADES[sv.dif] || DIFICULDADES.varzea).nome})</button>` : ''}<button class="op ${sv ? '' : 'pri'}" id="carreira">Começar carreira${sv ? ' do zero' : ''}</button><button class="op" id="vai">Partida de várzea, 10 lances</button><button class="op" id="escolhe">Partida rápida: escolher os times</button>
-  <div class="papel"><p><b>Corra para ver de lado.</b> Longe, atrás ou com gente na frente, você só enxerga poeira.</p><p><b>Marque e dê o cartão certo.</b> Cada decisão mexe nos quatro atributos.</p><p><b>O VAR é o Cleitinho.</b> O celular dele vive com uns 3% de bateria: cada consulta gasta 1% e um minuto de jogo.</p><p><b>Guarde as paralisações na cabeça.</b> No fim, o acréscimo é com você.</p><p><b>Na carreira,</b> são seis semanas, do terrão às copas, com times sorteados. A cada jogo você aprende um talento.</p><p><b>Fique esperto:</b> tem jogador que corre atrás, torcida que joga chinelo e um cachorro ladrão.</p></div>
+  <div class="papel"><p><b>Corra para ver de lado.</b> Longe, atrás ou com gente na frente, você só enxerga poeira.</p><p><b>Marque e dê o cartão certo.</b> Cada decisão mexe nos quatro atributos.</p><p><b>O VAR é o Cleitinho.</b> O celular dele vive com uns 3% de bateria: cada consulta gasta 1% e um minuto de jogo.</p><p><b>Guarde as paralisações na cabeça.</b> No fim, o acréscimo é com você.</p><p><b>Na carreira,</b> são seis semanas, do terrão às copas, com times sorteados. A cada jogo você aprende um talento e, entre um e outro, anda pelo bairro: trabalha, treina, faz compras e foge de torcedor.</p><p><b>Fique esperto:</b> tem jogador que corre atrás, torcida que joga chinelo e um cachorro ladrão.</p></div>
   <label class="chk"><input type="checkbox" id="calma" ${semTempo ? 'checked' : ''}> Jogar sem cronômetro nas decisões</label>
-  <p class="mini">Finais descobertos: ${f.length} de 6${f.length ? ' (' + f.map(k => FINAIS[k]?.nome).filter(Boolean).join(', ') + ')' : ''}.</p>`,
+  <p class="mini">Finais descobertos: ${f.length} de 7${f.length ? ' (' + f.map(k => FINAIS[k]?.nome).filter(Boolean).join(', ') + ')' : ''}.</p>`,
   { '[data-d]': b => { dif = b.dataset.d; guarda.poe('var-dificuldade', dif); som('clique'); painel.querySelectorAll('[data-d]').forEach(x => x.setAttribute('aria-pressed', x === b)); $('#difdesc').textContent = DIFICULDADES[dif].desc; }, '#vai': () => { som('apito'); S = novo(); preparaJogo(); chamada(); }, '#escolhe': () => { som('clique'); vestiario(); }, '#carreira': () => { som('apito'); S = novaCarreira(); convoca(); }, '#continua': () => { som('apito'); S = sv; retoma(); } });
   $('#calma').addEventListener('change', e => { semTempo = e.target.checked; guarda.poe('var-sem-tempo', semTempo); });
 }
@@ -332,11 +332,11 @@ function final(k) {
     k = S.men <= 0 ? 'sumiu' : S.rep < 22 || S.int < 12 ? 'banido' : S.int < 42 ? 'corrupto' : S.rep >= 75 && S.aut >= 58 ? 'internacional' : S.aut < 40 ? 'comentarista' : 'varzea';
   }
   if (S.carreira) { S.jogos.length < S.sem && S.log.length && S.jogos.push(resumo()); guarda.poe('var-carreira', null); }
-  setaFase('final'); bando = null; blecaute = k === 'sumiu'; checkpoint = null; atualiza(); som(k === 'internacional' ? 'gol' : 'vaia');
+  setaFase('final'); bando = null; blecaute = k === 'sumiu' || k === 'titular'; checkpoint = null; atualiza(); som(k === 'internacional' ? 'gol' : 'vaia');
   const f = FINAIS[k], fs = guarda.le('var-finais', []); if (!fs.includes(k)) { fs.push(k); guarda.poe('var-finais', fs); }
   show(`<div class="gente">${foto(f.img)}<div><p class="mini">Seu final</p><h2>${f.nome}</h2></div></div><div class="papel"><h3>${f.manchete}</h3><p>${f.texto}</p>${extra ? `<p>${extra}</p>` : ''}</div>
   ${S.carreira ? historico() : `<div class="papel"><h3>Súmula: ${S.times[0]} ${S.a} x ${S.b} ${S.times[1]}</h3><p>${S.log.filter(l => l.ok === 2).length} de 10 decisões certas.</p><ul class="sumula">${S.log.map((l, i) => `<li><span>${l.min}'</span><span>${l.n}<br><span class="mini">${l.d}</span></span><b class="${l.ok ? '' : 'nao'}">${['Errou', 'Quase', 'Certo'][l.ok]}</b></li>`).join('')}</ul></div>`}
-  ${S.real && !S.carreira ? '<button class="op pri" id="outro">Escolher outro jogo</button>' : ''}<button class="op ${S.real && !S.carreira ? '' : 'pri'}" id="denovo">Voltar ao início</button><p class="mini">Finais descobertos: ${fs.length} de 6.</p>`, { '#denovo': abertura, '#outro': () => { som('clique'); vestiario(); } });
+  ${S.real && !S.carreira ? '<button class="op pri" id="outro">Escolher outro jogo</button>' : ''}<button class="op ${S.real && !S.carreira ? '' : 'pri'}" id="denovo">Voltar ao início</button><p class="mini">Finais descobertos: ${fs.length} de 7.</p>`, { '#denovo': abertura, '#outro': () => { som('clique'); vestiario(); } });
 }
 
 /* ---------- eventos de ação ---------- */
@@ -466,9 +466,9 @@ function pintaVestiario() { // os dois times perfilados, cada um se aquecendo no
 
 /* ---------- carreira ---------- */
 const guardaCarreira = passo => { S.passo = passo; checkpoint = structuredClone(S); guarda.poe('var-carreira', checkpoint); };
-function retoma() { const p = { convoca, talentos, recado, loja, chamada }[S.passo] || convoca; if (S.lista.length) preparaJogo(); p(); }
+function retoma() { const p = { convoca, talentos, bairro, recado: bairro, loja: bairro, chamada }[S.passo] || convoca; if (S.lista.length) preparaJogo(); p(); }
 const folga = () => { setaFase('folga'); $('#logo').hidden = $('#heroi').hidden = true; $('#barras').hidden = false; $('#placar').hidden = true; bando = null; blecaute = false; atualiza(); };
-const custo = n => Math.round(((ALUGUEL + n * 50) * D().custo - (talento('marmita') ? 40 : 0)) / 5) * 5;
+const custo = n => Math.round(((ALUGUEL + n * 70) * D().custo - (talento('marmita') ? 40 : 0)) / 5) * 5;
 const grana = () => `<p class="grana"><span>Semana ${S.sem} de ${SEMANAS}</span><b>${reais(S.din)}</b></p>`;
 const resumo = () => ({ a: S.a, b: S.b, t: [...S.times], n: S.nivel, ok: S.log.filter(l => l.ok === 2).length, de: S.lista.length });
 const historico = () => `<div class="papel"><h3>Sua carreira</h3><ul class="conta">${S.jogos.map(j => `<li><span>${j.t[0]} ${j.a} x ${j.b} ${j.t[1]}<br><span class="mini">${NIVEIS[j.n].nome}</span></span><b>${j.ok} de ${j.de}</b></li>`).join('')}<li><span>No bolso</span><b>${reais(S.din)}</b></li></ul>${S.tal?.length ? `<p class="mini">Talentos: ${S.tal.map(i => TALENTOS.find(t => t.id === i)?.nome).join(', ')}.</p>` : ''}</div>`;
@@ -488,45 +488,116 @@ function convoca() {
   ${S.sem === 1 ? '<p class="mini">Na várzea os mesmos jogadores defendem todos os times. Suba de fase e o sorteio passa a ter clubes de verdade.</p>' : ''}`, { '#ir': () => { som('apito'); chamada(); } });
 }
 function fimDeJogo() {
+  S.treino = 0;
   const N = NIVEIS[S.nivel], r = resumo(), bonus = r.ok * 15, antes = S.nivel; let extra = '';
   S.jogos.push(r); S.maxNivel = Math.max(S.maxNivel, S.nivel); S.din += N.cache + bonus - custo(S.nivel);
   const peso = Math.round((5 + S.nivel * 4) * D().perda); S.men = Math.max(0, S.men - peso);
   if (S.flags.suborno) { if (S.a > S.b) { S.din += 150; muda([0, 0, -8, 0]); extra = `O presidente do ${S.times[0]} deixou mais R$ 150 na sua caixa de correio.`; } else { muda([0, 0, 0, -8]); extra = `O presidente do ${S.times[0]} perdeu e sabe onde você mora.`; } S.flags.suborno = 0; }
   const divida = S.din < 0; if (divida) { S.din = 0; muda([0, 0, 0, -14]); }
   if (S.men <= 0) return final('sumiu'); if (S.rep <= 0 || S.int <= 0) return final('banido');
-  if (S.sem >= SEMANAS) return final();
+  if (S.sem >= SEMANAS) return (S.pistas || 0) >= 4 ? ultimaNoite() : final();
   if (S.nivel < 3 && S.rep >= NIVEIS[S.nivel + 1].rep) S.nivel++; else if (S.rep < NIVEIS[S.nivel].rep - 8) S.nivel--;
   folga();
   show(`<h2>${S.nivel > antes ? 'Você subiu!' : S.nivel < antes ? 'Você caiu' : 'Fim de jogo'}</h2><p>${S.nivel > antes ? `Semana que vem tem ${NIVEIS[S.nivel].nome}.` : S.nivel < antes ? `Sua reputação não segurou. Volta para o ${NIVEIS[S.nivel].nome}.` : S.nivel === 3 ? 'Você continua na Copa.' : `Faltou reputação para o ${NIVEIS[S.nivel + 1].nome}: precisa de ${NIVEIS[S.nivel + 1].rep}, você tem ${S.rep}.`}</p>
   <div class="papel"><h3>${r.t[0]} ${r.a} x ${r.b} ${r.t[1]}</h3><ul class="conta"><li><span>Cachê</span><b>${reais(N.cache)}</b></li><li><span>${r.ok} de ${r.de} decisões certas</span><b>${reais(bonus)}</b></li><li><span>Aluguel, comida e passagem</span><b>${reais(-custo(antes))}</b></li><li><span>No bolso</span><b>${reais(S.din)}</b></li></ul></div>
   <p>A semana de trabalho custou ${peso} de saúde mental.</p>${divida ? '<p>O dinheiro não deu. O dono da casa trocou a fechadura e a sua saúde mental foi junto.</p>' : ''}${extra ? `<p>${extra}</p>` : ''}<button class="op pri" id="segue">Ir para casa</button>`, { '#segue': () => { som('clique'); talentos(); } });
-  S.sem++; S.log = []; S.oferta = null; guardaCarreira('talentos');
+  S.sem++; S.log = []; S.oferta = null; S.dia = null; guardaCarreira('talentos');
 }
 function talentos() { // três sorteados, leva um
   const livres = TALENTOS.filter(t => !talento(t.id)); S.oferta = S.oferta || sorteia(livres).slice(0, 3).map(t => t.id); folga(); guardaCarreira('talentos');
   show(`${grana()}<h2>O que você aprendeu?</h2><p>Escolha um talento. Ele vale até o fim da carreira.</p>${S.oferta.map(id => { const t = TALENTOS.find(t => t.id === id); return `<button class="op item" data-t="${id}">${foto(t.img, 'ico')}<span>${t.nome}<span>${t.desc}</span></span></button>`; }).join('')}${S.tal?.length ? `<p class="mini">Você já tem: ${S.tal.map(i => TALENTOS.find(t => t.id === i)?.nome).join(', ')}.</p>` : ''}`,
-    { '[data-t]': b => { som('clique'); (S.tal = S.tal || []).push(b.dataset.t); S.oferta = null; recado(); } });
+    { '[data-t]': b => { som('clique'); (S.tal = S.tal || []).push(b.dataset.t); S.oferta = null; S.dia = null; bairro(); } });
 }
-function recado() {
-  folga(); guardaCarreira('recado');
-  const corre = S.int < 45 && !S.flags.correg, R = corre ? CORREGEDORIA : RECADOS[S.recados[0]];
-  show(`${grana()}<div class="gente">${R.img ? foto(R.img) : ''}<h2>Mensagem nova</h2></div><div class="papel"><h3>${R.de}</h3><p>${R.texto}</p></div>${R.opcoes.map((o, i) => `<button class="op" data-o="${i}" ${o.din < 0 && S.din + o.din < 0 ? 'disabled' : ''}>${o.rot}${o.din < 0 && S.din + o.din < 0 ? ' (sem dinheiro)' : ''}</button>`).join('')}`,
-  { '[data-o]': b => { const o = R.opcoes[b.dataset.o]; som('clique'); if (corre) S.flags.correg = 1; else S.recados.shift(); S.din += o.din || 0; if (o.flag) S.flags[o.flag] = 1; const d = muda(o.ef);
-    if (S.men <= 0) return final('sumiu'); if (S.rep <= 0 || S.int <= 0) return final('banido');
-    S.dormiu = 0; atualiza(); guardaCarreira('loja');
-    show(`${grana()}<h2>${R.de}</h2><div class="papel"><p>${o.resp}</p></div><ul class="deltas">${d}${o.din ? `<li class="${o.din > 0 ? 'p' : 'm'}">${o.din > 0 ? '+' : ''}${reais(o.din)}</li>` : ''}</ul><button class="op pri" id="segue">Sair para as compras</button>`, { '#segue': () => { som('clique'); loja(); } }); } });
+/* ---------- o bairro ---------- */
+let bai = null;
+const PERIODOS = ['manhã', 'tarde', 'noite', 'madrugada'];
+const recadoDoDia = () => S.dia.recado ? null : S.int < 45 && !S.flags.correg ? CORREGEDORIA : RECADOS[S.recados[0]];
+function bairro() {
+  folga(); S.dia = S.dia || { per: 0, feito: {}, irritado: S.jogos.length && S.jogos[S.jogos.length - 1].ok < 3 ? 1 : Math.random() < .35 ? 1 : 0 }; guardaCarreira('bairro');
+  Campo.times(...['Poeirão', 'Baixada']); Bairro.monta(); const c = LUGARES.casa;
+  bai = { aberto: false, perto: null, t: 0, gente: MORADORES.map((m, i) => ({ ...m, x0: m.x, y0: m.y, pose: 'para', dir: 1, q: 0, prox: 1 + i * .7, fala_: 0 })), zidane: { x: 12, y: 19.4, time: 'C', pose: 'corre', dir: 1, q: 0, tipo: 0, alvo: null, prox: 0 }, kombi: { x: -8, y: 16.8, time: 'K', pose: 'para', dir: 1 }, bravo: null };
+  if (S.dia.irritado) bai.bravo = { x: 42, y: 16, time: 'B', pose: 'para', dir: -1, q: 0, tipo: 5, est: 'olha', t: 0 };
+  juiz = { x: c.x, y: c.y + 1, dir: 1, anda: false }; cam = Campo.iso(juiz.x, juiz.y); alvo = null; teclas.clear(); visita();
+}
+function visita() { // modo de andar
+  bai.aberto = false; bai.perto = null; bai.desenhado = null; alvo = null; teclas.clear(); setaFase('bairro'); atualiza(); painelBairro();
+}
+function painelBairro() {
+  const R = recadoDoDia(), onde = R && ENCONTROS[R.de], L = bai.perto, livre = 3 - S.dia.per, nomes = { feira: 'na feira', casa: 'em casa', radio: 'na rádio', liga: 'na liga' };
+  show(`${L ? `<button class="op pri" id="entra">${L.rot}</button>` : ''}${grana()}<h2>${S.dia.per > 2 ? 'Já é madrugada' : 'O bairro, de ' + PERIODOS[S.dia.per]}</h2><p>${S.dia.per > 2 ? 'Não dá para fazer mais nada hoje. Hora de ir para casa.' : `Você ainda tem ${livre} ${livre > 1 ? 'períodos' : 'período'} antes do jogo. Trabalhar, treinar e conversar gastam tempo. Compras, não.`}</p>
+  <div class="papel mini"><p><b>${R ? R.de : 'Nenhum recado'}</b>${R ? ` quer falar com você ${typeof onde[0] === 'string' ? nomes[onde[0]] || '' : 'na rua'}: siga o círculo amarelo.` : ' por hoje.'}</p>${bai.bravo ? '<p><b>Cuidado:</b> tem um torcedor irritado na rua. Se ele correr, entre em algum lugar.</p>' : ''}<p><b>Pistas do juiz titular:</b> ${S.pistas || 0} de ${PISTAS.length}.</p></div>
+  <p class="mini">Ande com WASD, setas ou segurando o dedo. Espaço entra nos lugares.</p>`, { '#entra': () => entra(bai.perto) });
+}
+function pertos() { // tudo com que dá para interagir agora
+  const l = Object.entries(LUGARES).map(([id, q]) => ({ id, x: q.x, y: q.y, rot: 'Entrar: ' + q.nome })), R = recadoDoDia(), z = bai.zidane;
+  if (R) { const o = ENCONTROS[R.de], q = typeof o[0] === 'string' ? { x: LUGARES[o[0]].x + 2, y: LUGARES[o[0]].y + .4 } : { x: o[0], y: o[1] }; l.push({ id: 'recado', ...q, rot: 'Falar com: ' + R.de }); }
+  if (!S.dia.pista && (S.pistas || 0) < PISTAS.length) { const p = PISTAS[S.pistas || 0]; l.push({ id: 'pista', x: p.x, y: p.y, rot: 'Examinar' }); }
+  if (!S.dia.feito.zidane) l.push({ id: 'zidane', x: z.x, y: z.y, rot: 'Fazer carinho no Zidane' }); return l;
+}
+function passoBairro(dt) {
+  const b = bai; if (!b) return; b.t += dt;
+  const vaga = (o, v, raio) => { o.prox -= dt; if (o.prox <= 0) { o.prox = 1.5 + Math.random() * 3; o.alvo = Math.random() < .55 ? [(o.x0 ?? o.x) + (Math.random() - .5) * raio, (o.y0 ?? o.y) + (Math.random() - .5) * raio] : null; } o.pose = 'para'; if (o.alvo) { const dx = o.alvo[0] - o.x, dy = o.alvo[1] - o.y, m = Math.hypot(dx, dy); if (m < .3) o.alvo = null; else { const x = o.x, y = o.y; Bairro.anda(o, dx / m * v * dt, dy / m * v * dt); if (Math.hypot(o.x - x, o.y - y) < v * dt * .3) o.alvo = null; o.pose = 'corre'; if (Math.abs(dx - dy) > .1) o.dir = dx - dy > 0 ? 1 : -1; } } o.q = Math.floor(relogio * 7 + (o.tipo || 0)) % 4; };
+  if (!b.aberto) {
+    const x = juiz.x, y = juiz.y; move(dt * .92); const dx = juiz.x - x, dy = juiz.y - y; juiz.x = x; juiz.y = y; Bairro.anda(juiz, dx, dy);
+    if (alvo && Math.hypot(juiz.x - x, juiz.y - y) < .001) juiz.anda = false;
+  }
+  for (const g of b.gente) { vaga(g, 1.5, 5); const d = Math.hypot(g.x - juiz.x, g.y - juiz.y); g.fala_ -= dt; if (d < 3.2 && g.fala_ < -4) { g.fala_ = 4.5; g.fala = g.falas[Math.floor(Math.random() * g.falas.length)]; } if (g.fala_ < 0) g.fala = null; }
+  if (!S.dia.feito.zidane || b.t > 0) { const z = b.zidane; z.x0 = z.x; z.y0 = z.y; if (Math.hypot(z.x - juiz.x, z.y - juiz.y) < 2.6) { z.pose = 'senta'; z.alvo = null; z.prox = 1; } else vaga(z, 4, 12); if (z.pose === 'para') z.pose = 'senta'; }
+  b.kombi.x += 3.4 * dt; if (b.kombi.x > 56) b.kombi.x = -40; b.kombi.fala = b.kombi.x > 0 && b.kombi.x < 46 && Math.floor(b.t / 3) % 2 ? 'OLHA O OVO, TRINTA OVO DEZ REAL' : null;
+  const v = b.bravo; if (v && !b.aberto) {
+    const dx = juiz.x - v.x, dy = juiz.y - v.y, d = Math.hypot(dx, dy) || 1; v.q = Math.floor(relogio * 10) % 4; v.fala = null; if (Math.abs(dx - dy) > .2) v.dir = dx - dy > 0 ? 1 : -1;
+    if (v.est === 'olha') { v.pose = 'para'; if (d < 11) { v.est = 'corre'; v.t = 13; som('vaia'); } }
+    else if (v.est === 'corre') { v.t -= dt; v.pose = 'corre'; v.fala = Math.floor(b.t) % 4 < 2 ? 'Vem cá, seu ladrão!' : null; Bairro.anda(v, dx / d * 6.1 * dt, dy / d * 6.1 * dt); if (d < 1.1) return pego(); if (v.t <= 0) { v.est = 'cansou'; v.fala = 'Domingo... a gente... conversa...'; S.dia.irritado = 0; } }
+    else { v.pose = 'cai'; v.fala = 'Domingo... a gente... conversa...'; }
+  }
+  if (b.aberto) return; const L = pertos().map(p => ({ ...p, d: Math.hypot(p.x - juiz.x, p.y - juiz.y) })).filter(p => p.d < 1.9).sort((a, c) => a.d - c.d)[0] || null;
+  const ch = L ? L.id : ''; if (ch !== b.desenhado) { b.desenhado = ch; b.perto = L; const o = $('#olho'); o.dataset.q = 2; o.textContent = L ? L.rot : ''; o.hidden = !L; painelBairro(); }
+}
+function pintaBairro() {
+  const b = bai, [jx, jy] = Campo.iso(juiz.x, juiz.y); cam[0] += (jx - cam[0]) * .12; cam[1] += (jy - 12 - cam[1]) * .12; const R = recadoDoDia(), l = pertos(), rec = l.find(p => p.id === 'recado'), pis = l.find(p => p.id === 'pista'), noite = [0, .42, .8, .95][Math.min(3, S.dia.per)], gente = [...b.gente, b.zidane, b.kombi];
+  if (b.bravo) gente.push({ ...b.bravo, nome: b.bravo.est === 'corre' ? '!' : 'Torcedor irritado' });
+  if (rec) { const o = ENCONTROS[R.de], s = o[o.length - 1]; gente.push(s.includes('.') ? { x: rec.x, y: rec.y, img: s, nome: R.de, cor: '#ffcd2b' } : { x: rec.x, y: rec.y, time: s, pose: s === 'V' ? 'filma' : 'para', dir: -1, tipo: 1, q: 0, nome: R.de, cor: '#ffcd2b' }); }
+  if (S.dia.per >= 2 && Math.hypot(juiz.x - 40, juiz.y - 30) > 7) gente.push({ x: 40.4, y: 30.4, time: 'S', pose: 'para', dir: -1, tipo: 0, q: 0 }); // some quando você chega perto
+  Bairro.desenha(ctx, W, H, { juiz: { ...juiz, time: 'J', pose: juiz.anda && !b.aberto ? 'corre' : 'para', q: Math.floor(relogio * 11) % 4, tipo: 1, nome: null }, gente, pistas: pis ? [{ x: pis.x, y: pis.y, img: PISTAS[S.pistas || 0].img, pista: 1 }] : [], marcas: [...Object.values(LUGARES).map(q => ({ x: q.x, y: q.y, cor: 'rgba(255,246,230,.75)' })), ...(rec ? [{ x: rec.x, y: rec.y, cor: '#ffcd2b' }] : [])], cam, t: relogio, noite }, nit);
+}
+function pego() {
+  S.dia.irritado = 0; bai.bravo = null; const perde = Math.min(20, S.din); S.din -= perde; const d = muda([0, -3, 0, -7]); som('vaia');
+  conversa('B.bracos', 'O torcedor alcançou você', 'Ele explicou o lance de domingo com gestos, um guardanapo e o seu saleiro. No fim, pediu vinte reais para a condução.', `${d}${perde ? `<li class="m">${reais(-perde)}</li>` : ''}`);
+}
+function conversa(img, titulo, texto, deltas = '', opcoes = [], volta = 'Voltar para a rua') { // caixa de diálogo do bairro
+  if (S.men <= 0) return final('sumiu'); if (S.rep <= 0 || S.int <= 0) return final('banido');
+  bai.aberto = true; juiz.anda = false; setaFase('bairro'); $('#olho').hidden = true; atualiza(); guardaCarreira('bairro');
+  show(`${grana()}<div class="gente">${foto(img)}<h2>${titulo}</h2></div>${texto ? `<div class="papel"><p>${texto}</p></div>` : ''}${deltas ? `<ul class="deltas">${deltas}</ul>` : ''}${opcoes.map((o, i) => { const caro = o.din < 0 && S.din + o.din < 0, tarde = o.gasta && S.dia.per > 2, ja = o.uma && S.dia.feito[o.rot]; return `<button class="op" data-o="${i}" ${caro || tarde || ja ? 'disabled' : ''}>${o.rot}${caro ? ' (sem dinheiro)' : tarde ? ' (já é tarde)' : ja ? ' (já foi hoje)' : o.gasta ? ' · 1 período' : ''}</button>`; }).join('')}${volta ? `<button class="op ${opcoes.length ? '' : 'pri'}" id="sairua">${volta}</button>` : ''}`,
+    { '[data-o]': b => { som('clique'); opcoes[b.dataset.o].faz(); }, '#sairua': () => { som('clique'); visita(); } });
+}
+function faz(o, img, titulo) { // aplica o efeito de uma escolha e mostra o resultado
+  if (o.gasta) S.dia.per++; if (o.uma) S.dia.feito[o.rot] = 1; if (o.treino) S.treino = 1; if (o.flag) S.flags[o.flag] = 1; let resp = o.resp, din = o.din || 0;
+  if (o.aposta) { const g = Math.random() < .5; din = g ? o.aposta : -Math.min(o.aposta, S.din); resp = g ? 'Você bateu com a de dois. O Tião paga em notas de dois também.' : 'Você perdeu para um senhor de 91 anos, que dormiu durante metade da partida.'; }
+  S.din += din; const d = muda(o.ef); conversa(img, titulo, resp, `${d}${din ? `<li class="${din > 0 ? 'p' : 'm'}">${din > 0 ? '+' : ''}${reais(din)}</li>` : ''}`);
+}
+function entra(p) {
+  if (!p) return; som('clique'); if (bai.bravo?.est === 'corre') { bai.bravo = null; S.dia.irritado = 0; }
+  if (p.id === 'mercado') return loja(); if (p.id === 'zidane') { S.dia.feito.zidane = 1; const d = muda([0, 0, 0, 6]); return conversa('C.senta', 'Zidane', 'Ele encosta a cabeça na sua perna e suspira. É a única criatura do bairro que nunca questionou uma marcação sua.', d); }
+  if (p.id === 'pista') { const q = PISTAS[S.pistas || 0]; S.pistas = (S.pistas || 0) + 1; S.dia.pista = 1; const d = muda([0, 0, 0, -2]); return conversa(q.img, q.nome, `${q.texto}${S.pistas === 4 ? ' <b>Agora você entendeu. Na última semana, vai saber o que fazer.</b>' : ''}`, d); }
+  if (p.id === 'recado') { const R = recadoDoDia(); return conversa(R.img || 'i.celular', R.de, R.texto, '', R.opcoes.map(o => ({ ...o, faz: () => { if (R === CORREGEDORIA) S.flags.correg = 1; else S.recados.shift(); S.dia.recado = 1; faz(o, R.img || 'i.celular', R.de); } })), 'Agora não'); }
+  if (p.id === 'casa') { const sobra = Math.max(0, 3 - S.dia.per), R = recadoDoDia() === CORREGEDORIA; return conversa('i.cafe', 'Sua casa', R ? 'Tem um carro da corregedoria parado na esquina. Melhor resolver isso na liga antes de dormir.' : `A cama range, mas é sua.${sobra ? ` Se dormir agora, os ${sobra > 1 ? sobra + ' períodos que sobraram viram' : 'período que sobrou vira'} descanso: saúde mental +${sobra * 5}.` : ''}`, '', R ? [] : [{ rot: 'Dormir até o dia do jogo', faz: () => { S.men = Math.min(100, S.men + sobra * 5); if (!S.dia.recado) S.recados.push(S.recados.shift()); S.dormiu = 0; bai = null; convoca(); } }]); }
+  const a = ATIVIDADES[p.id], q = LUGARES[p.id]; conversa(a.img, q.nome, p.id === 'titular' && S.pistas >= 4 ? 'A porta está aberta. Em cima da mesa, um bilhete com a sua letra: "Última semana. Círculo central. Leva a placa."' : a.texto, '', a.opcoes.map(o => ({ ...o, faz: () => faz(o, a.img, q.nome) })));
 }
 function loja() {
-  folga(); guardaCarreira('loja');
-  show(`${grana()}<h2>Antes do próximo jogo</h2><p>Aluguel, comida e passagem custam ${reais(custo(S.nivel))}, cobrados depois da partida.</p>${LOJA.map(x => { const ja = x.sempre ? S.dormiu : tem(x.id); return `<button class="op item" data-i="${x.id}" ${ja || S.din < x.preco ? 'disabled' : ''}>${foto('i.' + (x.id === 'apito' ? 'aut' : x.id), 'ico')}<span>${x.nome}<span>${x.desc}</span></span><b>${ja ? (x.sempre ? 'Feito' : 'Seu') : reais(x.preco)}</b></button>`; }).join('')}<button class="op pri" id="segue">Dormir até o dia do jogo</button>`,
-  { '[data-i]': b => { const x = LOJA.find(l => l.id === b.dataset.i), y = $('#mesa').scrollTop; som('clique'); S.din -= x.preco; if (x.sempre) { S.dormiu = 1; S.men = Math.min(100, S.men + 20); } else S.itens.push(x.id); loja(); $('#mesa').scrollTop = y; }, '#segue': () => { som('clique'); convoca(); } });
+  bai.aberto = true; juiz.anda = false; setaFase('bairro'); $('#olho').hidden = true; atualiza(); guardaCarreira('bairro');
+  show(`${grana()}<h2>Mercadinho 2 Irmãos</h2><p>Aluguel, comida e passagem custam ${reais(custo(S.nivel))}, cobrados depois da partida.</p><button class="op pri" id="sairua">Voltar para a rua</button>${LOJA.map(x => { const ja = x.sempre ? S.dia.feito.sono : tem(x.id); return `<button class="op item" data-i="${x.id}" ${ja || S.din < x.preco ? 'disabled' : ''}>${foto('i.' + (x.id === 'apito' ? 'aut' : x.id), 'ico')}<span>${x.nome}<span>${x.desc}</span></span><b>${ja ? (x.sempre ? 'Feito' : 'Seu') : reais(x.preco)}</b></button>`; }).join('')}`,
+  { '[data-i]': b => { const x = LOJA.find(l => l.id === b.dataset.i), y = $('#mesa').scrollTop; som('clique'); S.din -= x.preco; if (x.sempre) { S.dia.feito.sono = 1; S.men = Math.min(100, S.men + 20); } else S.itens.push(x.id); loja(); $('#mesa').scrollTop = y; }, '#sairua': () => { som('clique'); visita(); } });
+}
+function ultimaNoite() { // sétimo final: só para quem achou as pistas
+  folga(); blecaute = true; som('choque');
+  show(`<div class="gente">${foto('S.para')}<h2>A última noite</h2></div><p>O campeonato acabou. No caminho de casa, a luz do campo está apagada, mas alguém está de pé no círculo central. Você sabe quem é. Você sabe o que ele espera.</p><button class="op pri" id="vaila">Entrar no campo com a placa</button><button class="op" id="vaicasa">Ir para casa</button>`, { '#vaila': () => final('titular'), '#vaicasa': () => { blecaute = false; final(); } });
 }
 
 /* ---------- entrada ---------- */
 const nomeTecla = e => e.key.length === 1 ? e.key.toLowerCase() : e.key;
-addEventListener('keydown', e => { const k = nomeTecla(e); if ((fase === 'rolando' || fase === 'acao') && /^(Arrow|[wasd]$)/.test(k)) { teclas.add(k); e.preventDefault(); } if (fase === 'acao' && ac_?.vivo && k === ' ') { e.preventDefault(); if (!e.repeat) apitaAcao(); } });
+addEventListener('keydown', e => { const k = nomeTecla(e); if ((fase === 'rolando' || fase === 'acao' || fase === 'bairro' && !bai.aberto) && /^(Arrow|[wasd]$)/.test(k)) { teclas.add(k); e.preventDefault(); } if (fase === 'bairro' && !bai.aberto && (k === ' ' || k === 'e' || k === 'Enter') && bai.perto && e.target.tagName !== 'BUTTON') { e.preventDefault(); if (!e.repeat) entra(bai.perto); return; } if (fase === 'acao' && ac_?.vivo && k === ' ') { e.preventDefault(); if (!e.repeat) apitaAcao(); } });
 addEventListener('keyup', e => teclas.delete(nomeTecla(e))); addEventListener('blur', () => teclas.clear());
-const mira = e => { if (fase !== 'rolando' && fase !== 'acao') return; const r = tela.getBoundingClientRect(); alvo = Campo.inv((e.clientX - r.left) / esc - W / 2 + cam[0], (e.clientY - r.top) / esc - H / 2 + cam[1]); };
+const mira = e => { if (fase !== 'rolando' && fase !== 'acao' && !(fase === 'bairro' && !bai.aberto)) return; const r = tela.getBoundingClientRect(); alvo = Campo.inv((e.clientX - r.left) / esc - W / 2 + cam[0], (e.clientY - r.top) / esc - H / 2 + cam[1]); };
 tela.addEventListener('pointerdown', e => { tela.setPointerCapture(e.pointerId); mira(e); });
 tela.addEventListener('pointermove', e => { if (e.buttons) mira(e); });
 $('#mudo').addEventListener('click', e => { mudo = !mudo; e.target.textContent = mudo ? 'Som desligado' : 'Som ligado'; e.target.setAttribute('aria-pressed', mudo); });
@@ -539,5 +610,5 @@ Campo.monta(S.nivel);
 if (window.claude?.hot?.ready) window.claude.hot.ready(boot); else boot(window.claude?.hot?.data);
 });
 requestAnimationFrame(quadro);
-if (location.protocol === 'file:' || location.hostname === 'localhost') window.__jogo = { get S() { return S; }, get viu() { return viu; }, get fase() { return fase; }, poe(x) { Object.assign(S, x); atualiza(); }, vai(i) { S.i = i; chamada(); }, juiz: () => juiz, lance, enxerga, acao, passo: passoAcao, get ac() { return ac_; }, sai(g) { terminaAcao(g); }, set teclas(v) { teclas.clear(); v.forEach(k => teclas.add(k)); }, monta() { preparaJogo(); chamada(); }, prepara: preparaJogo, set t(v) { t = v; }, pula(v) { t = lance().dur; viu = v; } };
+if (location.protocol === 'file:' || location.hostname === 'localhost') window.__jogo = { get S() { return S; }, get viu() { return viu; }, get fase() { return fase; }, poe(x) { Object.assign(S, x); atualiza(); }, vai(i) { S.i = i; chamada(); }, juiz: () => juiz, lance, enxerga, acao, passo: passoAcao, get ac() { return ac_; }, sai(g) { terminaAcao(g); }, pertos, entra, get bai() { return bai; }, passoB: passoBairro, set teclas(v) { teclas.clear(); v.forEach(k => teclas.add(k)); }, monta() { preparaJogo(); chamada(); }, prepara: preparaJogo, set t(v) { t = v; }, pula(v) { t = lance().dur; viu = v; } };
 }

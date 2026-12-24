@@ -25,7 +25,7 @@ const NIVEIS = [ // liga vazia = times inventados da várzea; nas outras, clubes
   { nome: 'Copa continental', local: 'na Arena Atlântica', rep: 76, cache: 600, ligas: ['l', 's'], texto: 'Libertadores ou Sul-Americana, depende do sorteio. O Cleitinho foi de ônibus.' }
 ];
 const LOJA = [
-  { id: 'cafe', nome: 'Noite de sono', preco: 50, desc: 'Celular desligado, porta trancada. Saúde mental +20.', sempre: 1 },
+  { id: 'cafe', nome: 'Kit noite de sono', preco: 50, desc: 'Chá, tampão de ouvido e celular desligado. Saúde mental +20, uma vez por semana.', sempre: 1 },
   { id: 'caderno', nome: 'Caderninho', preco: 60, desc: 'Anota sozinho os minutos de paralisação.' },
   { id: 'bateria', nome: 'Carregador portátil', preco: 90, desc: 'O VAR do Cleitinho ganha uma consulta por jogo.' },
   { id: 'tenis', nome: 'Chuteira usada', preco: 120, desc: 'Você corre bem mais rápido. Era de alguém.' },
