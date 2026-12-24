@@ -7,7 +7,7 @@ const Campo = (() => {
   const rnd = () => (semente = (semente * 16807) % 2147483647) / 2147483647;
   const nova = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 
-  /* ---- objetos vêm do atlas (sprites.js); personagens, de bonecos.js ---- */
+  /* ---- objetos vêm do atlas (sprites.js); personagens são desenhados por bonecos.js ---- */
   const KIT = {}; let cache = {}, atlas = null, escalaCache = 0;
   const pronto = new Promise(ok => { const im = new Image(); im.onload = () => { atlas = im; cache = {}; ok(); }; im.onerror = () => ok(); im.src = ATLAS_IMG; });
   // times da várzea [camisa, calção, sombra, detalhe] viram uniforme completo
@@ -31,35 +31,35 @@ const Campo = (() => {
     laterais: u => Math.abs(u) > .24 && Math.abs(u) < .37 ? 1 : 0, peito: (u, w) => manga(u) || w < .26 ? 1 : w < .37 ? 2 : 0, baixo: (u, w) => manga(u) || w < .3 ? 0 : vezes(5, w) < .5 ? 1 : 0, paineis: u => Math.abs(u) > .34 && !manga(u) ? 1 : 0
   };
   /* devolve {c: canvas no tamanho final, w, h, ax, pe} em unidades do mundo */
-  function figura(nome, k, modo = 0, f = 1, kit = null) {
+  const base = {}; // figuras na grade de pixels, antes de ampliar
+  function figura(nome, k, modo = 0, f = 1, kit = null, vis = '', pisca = 0) {
     if (escalaCache !== k && k !== 2) { cache = {}; escalaCache = k; }
-    const ch = nome + modo + f + (kit ? kit.id || kit.nome : '') + '@' + k; if (cache[ch]) return cache[ch];
-    const gente = nome in Bonecos.LISTA, [x, y, w, h, ax] = gente ? [0, 0, Bonecos.L, Bonecos.A, Bonecos.L / 2] : ATLAS_POS[nome], u = gente ? f : tam(nome) * f / ATLAS_ESCALA;
-    const c = nova(Math.max(1, Math.round(w * u * k)), Math.max(1, Math.round(h * u * k))), g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
-    if (gente) { g.scale(u * k, u * k); g.translate(ax, Bonecos.PE); Bonecos.pinta(g, nome, kit, modo); } else g.drawImage(atlas, x, y, w, h, 0, 0, c.width, c.height);
-    return cache[ch] = { c, w: w * u, h: h * u, ax: ax * u, pe: (gente ? Bonecos.PE : h) * u, alto: gente ? 52 * u : h * u };
+    const b = [nome, vis, modo, kit ? kit.id + (kit.nome || '') : '', pisca].join('|'), ch = b + '|' + f + '@' + k; if (cache[ch]) return cache[ch];
+    if (!(nome in Bonecos.LISTA)) { const [x, y, w, h, ax] = ATLAS_POS[nome], u = tam(nome) * f / ATLAS_ESCALA, c = nova(Math.max(1, Math.round(w * u * k)), Math.max(1, Math.round(h * u * k))), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(atlas, x, y, w, h, 0, 0, c.width, c.height); return cache[ch] = { c, w: w * u, h: h * u, ax: ax * u, pe: h * u, alto: h * u }; }
+    const p = base[b] || (base[b] = Bonecos.faz(nome, kit, vis, modo, pisca)), W = Math.round(p.width / Bonecos.R * f * k), H = Math.round(p.height / Bonecos.R * f * k), n = Math.ceil(W / p.width), c = nova(W, H), g = c.getContext('2d');
+    if (n > 1 && W % p.width) { const m = nova(p.width * n, p.height * n), q = m.getContext('2d'); q.imageSmoothingEnabled = false; q.drawImage(p, 0, 0, m.width, m.height); g.imageSmoothingQuality = 'high'; g.drawImage(m, 0, 0, W, H); } else { g.imageSmoothingEnabled = n < 2; g.drawImage(p, 0, 0, W, H); }
+    return cache[ch] = { c, w: Bonecos.L * f, h: Bonecos.A * f, ax: Bonecos.AX * f, pe: Bonecos.PE * f, alto: 56 * f };
   }
   const existe = n => n in Bonecos.LISTA || n in ATLAS_POS;
   // se o personagem não tem a pose pedida, usa o primeiro desenho dele
   function nomeDe(time, pose, q, tipo) { const n = escolhePose(time, pose, q, tipo); return existe(n) ? n : Object.keys(Bonecos.LISTA).find(k => k.startsWith(time + '.')) || time + '.para'; }
   function escolhePose(time, pose, q, tipo) {
-    if (time === 'J' && pose === 'corre') return 'J.corre' + [0, 1, 2, 1][q];
-    if (pose === 'corre' && q % 2 && existe(time + '.passa')) return time + '.passa';
-    if (pose === 'corre') { const n = `${time}.corre${(time === 'C' ? q >> 1 : tipo) % 2}`; return existe(n) ? n : existe(time + '.corre0') ? time + '.corre0' : time + '.para'; }
-    const troca = { mao: 'bracos', puxa: 'corre1', carrinho: 'cai', bracos: 'para', cai: 'para' };
+    if (pose === 'corre') return `${time}.corre${(q + tipo) % 4 | 0}`;
+    const troca = { mao: 'bracos', puxa: 'corre1', carrinho: 'cai', bracos: 'para', cai: 'para', senta: 'para' };
     for (let p = pose; p; p = troca[p]) if (existe(`${time}.${p}`)) return `${time}.${p}`;
-    return existe(time + '.para') ? time + '.para' : time + '.corre0';
+    return time + '.para';
   }
-  function carimba(ctx, nome, x, y, k, { dir = 1, kit = null, modo = 0, f = 1, gira = 0, estica = 1 } = {}) {
-    const s = figura(nome, k, modo, f, kit); if (VIRADO.has(nome)) dir = -dir;
+  const COMUM = new Set('ABGN'), visDe = a => a.vis || (COMUM.has(a.time) ? Bonecos.povo((a.tipo || 0) + (a.time === 'B' ? 7 : a.time === 'G' ? 5 : 0)) : '');
+  function carimba(ctx, nome, x, y, k, { dir = 1, kit = null, vis = '', pisca = 0, modo = 0, f = 1, gira = 0, estica = 1 } = {}) {
+    const s = figura(nome, k, modo, f, kit, vis, pisca); if (VIRADO.has(nome)) dir = -dir;
     ctx.save(); ctx.translate(x, y); if (gira) ctx.rotate(gira); if (dir < 0 || estica !== 1) ctx.scale(dir < 0 ? -1 : 1, estica); ctx.drawImage(s.c, -s.ax, -s.pe, s.w, s.h); ctx.restore(); return s;
   }
   /* boneco avulso, usado no bairro: escolhe a pose e desenha */
-  function boneco(ctx, a, x, y, k, gira, t) { return carimba(ctx, nomeDe(a.time, a.pose, a.q || 0, a.tipo || 0), x, y, k, { dir: a.dir, kit: KIT[a.time] || null, gira, estica: a.pose === 'para' ? 1 + Math.sin(t * 3.2 + (a.tipo || 0)) * .014 : 1 }); }
+  function boneco(ctx, a, x, y, k, gira, t) { return carimba(ctx, nomeDe(a.time, a.pose, a.q || 0, a.tipo || 0), x, y, k, { dir: a.dir, vis: visDe(a), pisca: Math.sin(t * 1.7 + (a.tipo || 0) * 2.1) > .985 ? 1 : 0, kit: KIT[a.time] || null, gira, estica: a.pose === 'para' ? 1 + Math.sin(t * 3.2 + (a.tipo || 0)) * .014 : 1 }); }
   const retratos = {};
   function retrato(nome) { // imagem para o painel
     if (!atlas) return ''; if (retratos[nome]) return retratos[nome];
-    let c; if (nome in Bonecos.LISTA) { c = nova(200, 260); const g = c.getContext('2d'); g.scale(4, 4); g.translate(24, 62); Bonecos.pinta(g, nome, null, 0); } else { const [x, y, w, h] = ATLAS_POS[nome]; c = nova(w, h); c.getContext('2d').drawImage(atlas, x, y, w, h, 0, 0, w, h); }
+    let c; if (nome in Bonecos.LISTA) { const p = Bonecos.faz(nome, KIT[nome[0]] || null, 'AB'.includes(nome[0]) ? Bonecos.povo(nome[0] === 'A' ? 0 : 6) : '', 0, 0); c = nova(p.width * 3, p.height * 3 - 60); const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(p, 0, -60, p.width * 3, p.height * 3); } else { const [x, y, w, h] = ATLAS_POS[nome]; c = nova(w, h); c.getContext('2d').drawImage(atlas, x, y, w, h, 0, 0, w, h); }
     return retratos[nome] = c.toDataURL();
   }
 
@@ -150,7 +150,7 @@ const Campo = (() => {
       const [x, y] = iso(p.x, p.y, .9), pula = c.surto > .6 ? 0 : Math.max(0, Math.sin(c.t * 5 + p.f)) * (c.festa ? 5 : 1.6);
       if (x + cx < -20 || x + cx > W + 20) continue;
       const gente = p.t === 'P' ? (p.k % 2 ? 'M.para' : 'P.para') : p.t === 'T' ? 'V.festa' : `${p.t}.${c.festa && p.k % 2 ? 'bracos' : 'para'}`;
-      carimba(ctx, existe(gente) ? gente : 'V.pastel', cx + x, cy + y - pula + 4, k, { dir: p.y < 0 ? 1 : -1, kit: KIT[p.t] || null, modo: c.surto > .35 ? 2 : 0, f: .84 });
+      carimba(ctx, existe(gente) ? gente : 'V.pastel', cx + x, cy + y - pula + 4, k, { dir: p.y < 0 ? 1 : -1, vis: 'AB'.includes(p.t) ? Bonecos.povo(p.k * 2 + (p.t === 'B')) : '', kit: KIT[p.t] || null, modo: c.surto > .35 ? 2 : 0, f: .84 });
     }
     ctx.imageSmoothingEnabled = false; ctx.drawImage(frente, cx - OX, cy - OY, MW, MH); ctx.imageSmoothingEnabled = true;
     if (c.mira) { // linha de visão
@@ -172,7 +172,7 @@ const Campo = (() => {
       const nome = nomeDe(a.corpo || a.time, a.pose, a.q, a.tipo), corre = nome.includes('corre') && a.pose === 'corre', larg = a.time === 'K' ? 60 : 28;
       ctx.beginPath(); ctx.ellipse(X, Y - 1, Math.min(larg * .42, 26), a.time === 'K' ? 9 : 5, 0, 0, 7); ctx.fill();
       if (a.juiz) { ctx.strokeStyle = '#fff6e6'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.ellipse(X, Y - 1, 16, 8, 0, 0, 7); ctx.stroke(); }
-      const s = carimba(ctx, nome, X, Y - (corre ? [0, 3, 0, 2][a.q] : 0), k, { dir: a.dir, kit: a.kit || (a.time === 'G' ? null : KIT[a.time]) || null, estica: a.pose === 'para' ? 1 + Math.sin(c.t * 3.2 + a.tipo) * .014 : 1, modo: c.surto > .6 && !a.juiz && 'ABG'.includes(a.time) ? 1 : 0, gira: corre && a.time !== 'K' ? [.05, 0, -.05, 0][a.q] : 0 });
+      const s = carimba(ctx, nome, X, Y - (corre ? [0, 3, 0, 2][a.q] : 0), k, { dir: a.dir, vis: visDe(a), pisca: a.pose === 'para' && Math.sin(c.t * 1.7 + (a.tipo || 0) * 2.1) > .985 ? 1 : 0, kit: a.kit || (a.time === 'G' ? null : KIT[a.time]) || null, estica: a.pose === 'para' ? 1 + Math.sin(c.t * 3.2 + a.tipo) * .014 : 1, modo: c.surto > .6 && !a.juiz && 'ABG'.includes(a.time) ? 1 : 0, gira: corre && a.time !== 'K' ? [.05, 0, -.05, 0][a.q] : 0 });
       if (a.poeira) { ctx.fillStyle = 'rgba(232,190,150,.75)'; for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.arc(X + Math.sin(i * 2.4) * (8 + a.poeira * 20), Y - (i % 3) * 5 * a.poeira - 2, 2 + i % 3, 0, 7); ctx.fill(); } }
       if (a.nome) { const fino = a.mini; ctx.font = `400 ${fino ? 10 : 13}px "Jersey 10", monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const w = ctx.measureText(a.nome).width; let ty = Y - s.alto - 8; if (a.fixo) ty = Y - a.fixo; ctx.fillStyle = '#24130c'; ctx.fillRect(X - w / 2 - (fino ? 2 : 3), ty - (fino ? 4.5 : 6), w + (fino ? 4 : 6), fino ? 9 : 12); ctx.fillStyle = a.juiz ? '#ffcd2b' : '#fff6e6'; ctx.fillText(a.nome, X, ty + .5); }
     }

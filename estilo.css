@@ -48,7 +48,7 @@ body{background:var(--azul);color:var(--cal);font:500 16px/1.45 Barlow,'Segoe UI
 #barras .ico{position:absolute;left:0;top:0;width:34px;height:34px}
 .ico{width:44px;height:44px;object-fit:contain;flex:none}
 .gente{display:flex;align-items:flex-end;gap:14px;margin:0 0 12px}.gente h2{margin:0 0 6px!important}.gente p{margin:0!important}
-.foto{height:112px;max-width:45%;object-fit:contain;flex:none}
+.foto{image-rendering:pixelated;height:124px;max-width:45%;object-fit:contain;flex:none}
 #barras span{display:flex;justify-content:space-between}
 #barras i{display:block;height:10px;margin-top:4px;background:#0a1a48}
 #barras i::before{content:'';display:block;height:100%;width:var(--v);background:var(--cal);transition:width .5s}

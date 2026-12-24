@@ -47,7 +47,10 @@ function elenco(id) { // seis jogadores: craques conhecidos e, onde falta, inven
   return elencos[id] = [0, 1, 2, 3, 4, 5].map(i => {
     let j = CRAQUES[id]?.[i]; if (!j || j === '-') { let q = sorte(lista.length); while (usados.has(q)) q = (q + 1) % lista.length; usados.add(q); const ap = br ? lista[q].split(' ')[0] + ['', '', ' Jr', ' Baiano', ' Gaúcho', ' Mineiro', ' Carioca', ' Paulista'][sorte(8)] : lista[q].replace(/ \S+$/, ' ') + lista[sorte(lista.length)].split(' ').pop(); j = `${ap} ${sorte(br ? 4 : 3)}${'pppccg'[sorte(6)]}${sorte(3) ? '' : 'b'}${sorte(9) ? '' : 'k'}${i === 1 ? 'G' : ''}`; }
     const m = j.match(/^(.*) (\d)([a-zA-Z]*)$/);
-    return { nome: m[1], corpo: i === 0 ? 'G' : 'A' };
+    // sem traços conhecidos: monta um rosto próprio a partir do tom, do cabelo e do nome
+    const v = m[3], t = +m[2], F = (l, p) => { const x = sorte(100); let s = 0; for (let n = 0; n < l.length; n++) { s += p[n]; if (x < s) return l[n]; } return ''; };
+    const vis = FEICOES[m[1]] || [t, v.includes('k') ? 'careca' : t > 1 ? F(['raspado', 'curto', 'cacheado', 'dread', 'black', 'tranca'], [42, 18, 16, 9, 8, 7]) : F(['curto', 'topete', 'lado', 'raspado', 'cacheado', 'tras', 'franja', 'espetado'], [28, 16, 12, 16, 9, 7, 5, 7]), { p: 'preto', c: 'castanho', l: 'loiro', g: 'grisalho' }[[...v].find(x => 'pclg'.includes(x))] || 'preto', v.includes('b') ? F(['barba', 'cavanhaque'], [70, 30]) : F(['', 'cerrada', 'mosca'], [58, 34, 8]), F(['', 'fino', 'redondo', 'quadrado', 'queixo', 'comprido', 'largo'], [22, 16, 14, 14, 12, 12, 10]), F(['', 'nariz', 'batata', 'narizinho', 'adunco'], [36, 20, 18, 14, 12]), F(['', 'orelhudo', 'sobrancelha', 'olhinho', 'dentes'], [48, 14, 16, 12, 10]), F(['', 'degrade'], [40, 60]), F(['', 'alto', 'baixo'], [60, 20, 20]), v.includes('G') ? 'forte' : ''].join(' ');
+    return { nome: m[1], corpo: i === 0 ? 'G' : 'A', vis };
   });
 }
 const semSinal = n => n.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
@@ -62,9 +65,12 @@ function batiza(L) { // troca os personagens fixos pelos craques dos clubes esco
     tx = tx.split(S.times[i] + ' inteiro').join(S.times[i] + ' inteira').split(S.times[i] + ' parece mais compacto, mais confiante e mais numeroso').join(S.times[i] + ' parece mais compacta, mais confiante e mais numerosa'); });
   const N = JSON.parse(tx); N.atores = N.atores.filter(a => a.id !== 'presidente'); return N;
 }
+const VARZEA = { // rostos dos personagens fixos da várzea
+  juninho: '2 raspado loiro b-preto risco dentes brinco magro degrade', gabiru: '3 dread cavanhaque olhao baixo', biluga: '1 calvo preto barba ruga gordo batata', muralha: '3 careca barba quadrado forte alto', goleiroa: '2 curto cavanhaque quadrado forte alto', tonhao: '1 careca bigodao quadrado sobrancelha monocelha forte alto', marcao: '1 curto preto barbao largo sobrancelha forte alto brinco', goleirob: '0 curto ruivo redondo largo sarda bochecha gordo', meia: '1 tras castanho tiara fino cerrada', ala: '2 moicano platinado cavanhaque fino', pivo: '3 black largo batata forte'
+};
 function veste(a, i) { // corpo, uniforme e nome de cada boneco na partida real
-  if (!S.real) return a; if (a.time === 'N') { a.nome = elenco(S.real[1])[0].nome; return a; } const lado = a.time === 'G' ? (/b$/i.test(a.id) ? 1 : 0) : a.time === 'A' ? 0 : a.time === 'B' ? 1 : -1; if (lado < 0) return a;
-  const e = elenco(S.real[lado]), p = PAPEL[a.id], j = e[a.time === 'G' ? 0 : p ?? 1 + i % 5]; if (a.time !== 'G') a.corpo = j.corpo; else a.kit = (veste.kits?.ch === S.real.join() ? veste.kits : veste.kits = Object.assign(goleiros(...uniformes(...S.real)), { ch: S.real.join() }))[lado]; if (a.nome) a.nome = j.nome; return a;
+  if (!S.real) { a.vis = VARZEA[a.id]; return a; } if (a.time === 'N') { const g = elenco(S.real[1])[0]; a.nome = g.nome; a.vis = g.vis; return a; } const lado = a.time === 'G' ? (/b$/i.test(a.id) ? 1 : 0) : a.time === 'A' ? 0 : a.time === 'B' ? 1 : -1; if (lado < 0) return a;
+  const e = elenco(S.real[lado]), p = PAPEL[a.id], j = e[a.time === 'G' ? 0 : p ?? 1 + i % 5]; a.vis = j.vis; if (a.time !== 'G') a.corpo = j.corpo; else a.kit = (veste.kits?.ch === S.real.join() ? veste.kits : veste.kits = Object.assign(goleiros(...uniformes(...S.real)), { ch: S.real.join() }))[lado]; if (a.nome) a.nome = j.nome; return a;
 }
 function preparaJogo() { // monta os lances, as camisas e o campo da partida atual
   jogo = S.lista.map(([t, v]) => batiza(JSON.parse(nomeia(JSON.stringify(v ? { ...CENAS[t], ...VARIANTES[t] } : CENAS[t])))));
@@ -126,7 +132,7 @@ function atoresEm(L, t) {
     });
     if (!L.atores.some(a => a.id === 'goleiro' + time.toLowerCase())) out.push({ id: 'g' + time, x: time === 'A' ? .9 : 43.1, y: 14 + (bola.y - 14) * .12, time: 'G', pose: 'para', tipo: 2, dir: time === 'A' ? 1 : -1, q: 0 });
   }
-  return S.real ? out.map(veste) : out;
+  return out.map(veste);
 }
 
 const objetosEm = (L, t) => (L.objetos || []).filter(o => t >= (o.de || 0));
@@ -222,7 +228,7 @@ const MANCHETES_INI = sorteia([...LANCES, ...NOVOS, ...MAIS].flatMap(l => (l.mar
 function escalaInicio() { // sorteia dois clubes e põe todo mundo em campo
   const [a, b] = sorteia(LIGAS[sorteia(['a', 'a', 'b', 'l'])[0]].ids), kits = uniformes(a, b); Campo.times(kits[0], kits[1]);
   ini.nomes = [CLUBES[a].nome, CLUBES[b].nome]; ini.troca = 26;
-  ini.time = [a, b].flatMap((id, l) => sorteia([1, 2, 3, 4, 5]).slice(0, 4).map((n, i) => { const j = elenco(id)[n], g = (l * 4 + i) / 8 * 6.28; return { x: 22 + Math.cos(g) * 13, y: 14 + Math.sin(g) * 9, time: 'AB'[l], corpo: j.corpo, nome: j.nome, est: 'corre', t: 0, dir: 1, tipo: i, vx: 0, vy: 0, v: 5.4 + Math.random() * 1.4 }; }));
+  ini.time = [a, b].flatMap((id, l) => sorteia([1, 2, 3, 4, 5]).slice(0, 4).map((n, i) => { const j = elenco(id)[n], g = (l * 4 + i) / 8 * 6.28; return { x: 22 + Math.cos(g) * 13, y: 14 + Math.sin(g) * 9, time: 'AB'[l], corpo: j.corpo, vis: j.vis, nome: j.nome, est: 'corre', t: 0, dir: 1, tipo: i, vx: 0, vy: 0, v: 5.4 + Math.random() * 1.4 }; }));
 }
 function comecaInicio() {
   ini = { bola: { x: 22, y: 14, z: 0, vx: 6, vy: -4 }, juiz: { x: 22, y: 19, dir: 1, pose: 'corre', t: 0 }, cao: { x: 6, y: 24, dir: 1 }, mira: null, parado: 99, apito: 0, falas: [], obj: [], tremor: 0, luz: Math.random() * 60 };
@@ -516,7 +522,7 @@ function vestiario() {
   <p><b>Campo</b></p><div class="dif dois" role="group" aria-label="Campo">${CAMPOS.map((n, i) => `<button class="op" data-campo="${i}" aria-pressed="${i === escolha.campo}">${n}</button>`).join('')}</div>
   <div class="papel mini"><p><b>${CLUBES[escolha.ids[0]].nome}:</b> ${craques(0)}.</p><p><b>${CLUBES[escolha.ids[1]].nome}:</b> ${craques(1)}.</p></div>
   <button class="op" id="sorte">Sortear um jogo</button><button class="op" id="sai">Voltar</button>
-  <p class="mini">Paródia de fã. Os craques têm nomes inventados, e nada aqui tem ligação com clubes, atletas ou competições.</p>`, {
+  <p class="mini">Paródia de fã. Os craques são caricaturas com nomes inventados, e nada aqui tem ligação com clubes, atletas ou competições.</p>`, {
     '[data-vaga]': b => { escolha.vaga = +b.dataset.vaga; revestir(`[data-vaga="${escolha.vaga}"]`); }, '[data-liga]': b => { escolha.liga = b.dataset.liga; revestir(`[data-liga="${escolha.liga}"]`); }, '[data-campo]': b => { escolha.campo = +b.dataset.campo; revestir(`[data-campo="${escolha.campo}"]`); },
     '[data-clube]': b => { const id = b.dataset.clube, v = escolha.vaga; if (escolha.ids[1 - v] === id) escolha.ids.reverse(); else escolha.ids[v] = id; escolha.vaga = 1 - v; revestir(`[data-clube="${id}"]`); },
     '#sorte': () => { escolha.ids = sorteia(L.ids).slice(0, 2); revestir('#sorte'); $('#mesa').scrollTop = 0; }, '#sai': () => { som('clique'); abertura(); },
@@ -527,7 +533,7 @@ function pintaVestiario() { // os dois times perfilados, cada um se aquecendo no
   const atores = [], luvas = goleiros(...uniformes(...escolha.ids)), passo = W < 260 ? 1.22 : 1.5;
   for (const lado of [0, 1]) elenco(escolha.ids[lado]).forEach((j, i) => {
     const d = (i - 2.5) * passo, f = Math.floor((relogio + i * .7 + lado * .4) / 1.5) % 4, pose = calmo ? 'para' : ['para', 'corre', 'para', 'bracos'][f];
-    atores.push({ id: lado + '-' + i, x: 22 + d + (lado ? 4 : -3.2), y: 14 - d + (lado ? 4 : -3.2), time: i ? 'AB'[lado] : 'G', corpo: j.corpo, kit: i ? null : luvas[lado], pose, dir: i < 3 ? 1 : -1, tipo: i, q: Math.floor(relogio * 9 + i) % 4, nome: j.nome, mini: 1, fixo: 55 + [0, 9.5, 19][i % 3] });
+    atores.push({ id: lado + '-' + i, x: 22 + d + (lado ? 4 : -3.2), y: 14 - d + (lado ? 4 : -3.2), time: i ? 'AB'[lado] : 'G', corpo: j.corpo, vis: j.vis, kit: i ? null : luvas[lado], pose, dir: i < 3 ? 1 : -1, tipo: i, q: Math.floor(relogio * 9 + i) % 4, nome: j.nome, mini: 1, fixo: 55 + [0, 9.5, 19][i % 3] });
   });
   const [x, y] = Campo.iso(22, 14); cam = [x, y - 30];
   Campo.desenha(ctx, W, H, { atores, bola: { x: 22, y: 14 }, cam, t: relogio, noite: 0, surto: 0, festa: false }, nit);

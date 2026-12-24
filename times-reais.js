@@ -232,7 +232,7 @@ const LADO = { juninho: 'A', gabiru: 'A', biluga: 'A', muralha: 'A', goleiroa: '
 /* Com clubes reais ficam de fora as cenas de suborno e as que falam da família do jogador */
 const FORA_DO_REAL = ['Parada para água', 'A aliança do Marcão'];
 
-/* Traços de quem dá para reconhecer. Sem uso enquanto os personagens são provisórios; guardado para a arte nova. */
+/* Traços de quem dá para reconhecer. Palavras lidas por Bonecos.le, em bonecos.js; quem não está aqui ganha traços sorteados, sempre iguais. */
 const FEICOES = {
   'Rôssio': '0 curto castanho barba comprido nariz alto', 'Léo Pereirão': '1 raspado barba quadrado forte alto', 'Vareta': '0 curto castanho barba fino nariz', 'Arrasca-Eita': '0 curto castanho cerrada fino nariz olhinho', 'Samuca Lindo': '2 raspado cavanhaque fino brinco', 'Pedrada': '1 curto preto barba comprido queixo alto',
   'Carlão Miguelão': '1 raspado cerrada comprido alto', 'Gustavo Gol-mez': '1 curto preto barba quadrado sobrancelha forte', 'Giaí, Giaí': '0 lado castanho narizinho', 'Andréas Pedreira': '0 topete castanho barba', 'Marição': '2 cacheado cavanhaque fino', 'Flaco Lopes': '0 curto castanho fino comprido narigao orelhudo alto',
