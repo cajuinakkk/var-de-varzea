@@ -11,8 +11,8 @@ const CENAS = {}; [...LANCES, ...NOVOS].forEach(l => CENAS[l.titulo] = l);
 const ULTIMO = LANCES[9].titulo, sorteia = l => l.map(v => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map(v => v[1]);
 const cena = t => [t, VARIANTES[t] && Math.random() < .5 ? 1 : 0];
 const base = { i: 0, a: 0, b: 0, par: 0, flags: {}, log: [], times: ['Poeirão', 'Baixada'], nivel: 0 };
-const novo = () => ({ ...structuredClone(base), rep: 40, aut: 50, int: 70, men: 80, bat: 3, lista: LANCES.map(l => cena(l.titulo)) });
-const novaCarreira = () => ({ ...structuredClone(base), carreira: 1, sem: 1, din: 60, itens: [], ligas: [], maxNivel: 0, jogos: [], rep: 25, aut: 40, int: 70, men: 80, bat: 3, lista: [], monte: sorteia(Object.keys(CENAS).filter(t => t !== ULTIMO)).map(cena), recados: sorteia(RECADOS.map((_, i) => i)), passo: 'convoca' });
+const novo = () => ({ ...structuredClone(base), dif, rep: 40, aut: 50, int: 70, men: 80, bat: 3 + DIFICULDADES[dif].bat, lista: LANCES.map(l => cena(l.titulo)) });
+const novaCarreira = () => ({ ...structuredClone(base), dif, carreira: 1, sem: 1, din: 60, itens: [], ligas: [], maxNivel: 0, jogos: [], rep: 25, aut: 40, int: 70, men: 80, bat: 3, lista: [], monte: sorteia(Object.keys(CENAS).filter(t => t !== ULTIMO)).map(cena), recados: sorteia(RECADOS.map((_, i) => i)), passo: 'convoca' });
 let jogo = [];
 const semAcento = n => n.toLowerCase().normalize('NFD').replace(/[^a-z]/g, '');
 const nomeia = tx => tx.replace(/Poeirão/g, '\u0001').replace(/Baixada/g, '\u0002').replace(/poeirao/g, '\u0003').replace(/baixada/g, '\u0004').replace(/\u0001/g, S.times[0]).replace(/\u0002/g, S.times[1]).replace(/\u0003/g, semAcento(S.times[0])).replace(/\u0004/g, semAcento(S.times[1]));
@@ -24,6 +24,8 @@ function preparaJogo() { // monta os lances, as camisas e o campo da partida atu
 }
 const lance = () => jogo[S.i] || jogo[jogo.length - 1] || LANCES[0], fim = () => S.i >= jogo.length - 1, tem = id => S.itens?.includes(id);
 const reais = n => (n < 0 ? '−' : '') + 'R$ ' + Math.abs(n);
+let dif = guarda.le('var-dificuldade', 'varzea'); if (!DIFICULDADES[dif]) dif = 'varzea';
+const D = () => DIFICULDADES[S.dif] || DIFICULDADES.varzea; // salvos antigos não têm S.dif
 let S = novo(), semTempo = guarda.le('var-sem-tempo', false), mudo = false;
 let fase = 'abertura', t = 0, relogio = 0, juiz = { x: 12, y: 21, dir: 1, anda: 0 }, alvo = null, visao = 0, cam = [0, 160], bando = null, festa = 0, blecaute = false, viu = 0;
 const teclas = new Set();
@@ -82,14 +84,14 @@ function enxerga(L, t) {
   const as = atoresEm(L, Math.min(t, L.T)), [p, q] = L.foco.map(id => as.find(a => a.id === id));
   if (L.modo === 'linha') {
     const d = Math.abs(juiz.x - q.x), longe = Math.hypot(juiz.x - q.x, juiz.y - q.y);
-    const boa = tem('oculos') ? 3 : 2;
+    const boa = (tem('oculos') ? 3 : 2) * D().visao;
     return { n: d < boa && longe < 17 ? 2 : d < 5 ? 1 : 0, motivo: d >= boa ? (juiz.x < q.x ? 'fora da linha, avance' : 'fora da linha, recue') : 'longe demais', para: [q.x, q.y] };
   }
   const P = [(p.x + q.x) / 2, (p.y + q.y) / 2], vx = P[0] - juiz.x, vy = P[1] - juiz.y, d = Math.hypot(vx, vy) || .1;
   const e = Math.hypot(...L.eixo), sen = Math.abs(vx * L.eixo[1] - vy * L.eixo[0]) / (d * e);
   const perto = d < 2.2 ? .5 : d < 10 ? 1 : Math.max(.15, 1 - (d - 10) / 11), lado = .3 + .7 * Math.min(1, sen * 1.25);
   const tapa = as.some(a => { if (L.foco.includes(a.id)) return false; const ax = a.x - juiz.x, ay = a.y - juiz.y, f = (ax * vx + ay * vy) / (d * d); return f > .08 && f < .88 && Math.hypot(ax - vx * f, ay - vy * f) < .75; });
-  const s = perto * lado * (tapa ? .5 : 1) * (tem('oculos') ? 1.22 : 1);
+  const s = perto * lado * (tapa ? .5 : 1) * (tem('oculos') ? 1.22 : 1) * D().visao;
   return { n: s > .64 ? 2 : s > .36 ? 1 : 0, motivo: tapa ? 'tem gente na frente' : perto < lado ? (d < 2.2 ? 'perto demais' : 'longe demais') : 'olhe de lado', para: P };
 }
 
@@ -105,7 +107,7 @@ function quadro(agora) {
     move(dt); t += dt;
     if (L.foco) {
       const v = enxerga(L, t); visao = v; const o = $('#olho'); o.dataset.q = v.n;
-      const tx = v.n === 2 ? 'Boa visão' : v.n === 1 ? 'Mais ou menos: ' + v.motivo : 'Não dá pra ver: ' + v.motivo; if (o.textContent !== tx) o.textContent = tx;
+      const tx = v.n === 2 ? 'Boa visão' : (v.n === 1 ? 'Mais ou menos' : 'Não dá pra ver') + (D().dica ? ': ' + v.motivo : ''); if (o.textContent !== tx) o.textContent = tx;
       if (t < L.T) viu = v.n;
     }
     if (L.apagao && t >= L.T && !blecaute) { blecaute = true; som('choque'); }
@@ -151,18 +153,19 @@ const atualiza = () => {
   $('#barras').innerHTML = ATR.map(([k, n]) => `<div class="${S[k] < 30 ? 'baixo' : ''}"><span>${n} <b>${S[k]}</b></span><i style="--v:${S[k]}%"></i></div>`).join('');
   $('#gols').textContent = `${S.a} x ${S.b}`; $('#relogio').textContent = lance().min + "'"; app.classList.toggle('surto', S.men < 25);
 };
-const muda = d => ATR.map(([k, n], i) => { const a = S[k], v = Math.round((d[i] || 0) * (d[i] > 0 ? S.carreira ? 1.05 - a / 118 : 1.12 - a / 135 : S.carreira ? .95 + S.nivel * .15 : 1)); S[k] = Math.max(0, Math.min(100, a + v)); const r = S[k] - a; return r ? `<li class="${r > 0 ? 'p' : 'm'}">${n} ${r > 0 ? '+' : '−'}${Math.abs(r)}</li>` : ''; }).join('');
+const muda = d => ATR.map(([k, n], i) => { const a = S[k], v = Math.round((d[i] || 0) * (d[i] > 0 ? D().ganho : D().perda) * (d[i] > 0 ? S.carreira ? 1.05 - a / 118 : 1.12 - a / 135 : S.carreira ? .95 + S.nivel * .15 : 1)); S[k] = Math.max(0, Math.min(100, a + v)); const r = S[k] - a; return r ? `<li class="${r > 0 ? 'p' : 'm'}">${n} ${r > 0 ? '+' : '−'}${Math.abs(r)}</li>` : ''; }).join('');
 const setaFase = f => { fase = f; app.classList.toggle('rolando', f === 'rolando'); $('#olho').hidden = !(f === 'rolando' && lance().foco); $('#ajuda').hidden = !(f === 'rolando' && S.i === 0 && !(S.sem > 1)); };
 
 function abertura() {
   S = novo(); preparaJogo(); setaFase('abertura'); $('#logo').hidden = false; $('#placar').hidden = $('#barras').hidden = true; app.classList.remove('surto'); blecaute = false; bando = null;
   const f = guarda.le('var-finais', []), sv = guarda.le('var-carreira', null);
   show(`<h2>Hoje o juiz é você</h2><p>O juiz titular sumiu na quinta-feira e ninguém quer falar sobre isso.</p>
-  ${sv ? `<button class="op pri" id="continua">Continuar carreira, semana ${sv.sem}</button>` : ''}<button class="op ${sv ? '' : 'pri'}" id="carreira">Começar carreira${sv ? ' do zero' : ''}</button><button class="op" id="vai">Jogar partida avulsa, 10 lances</button>
+  <div class="dif" role="group" aria-label="Dificuldade">${Object.entries(DIFICULDADES).map(([k, x]) => `<button class="op" data-d="${k}" aria-pressed="${k === dif}">${x.nome}</button>`).join('')}</div><p class="mini" id="difdesc">${DIFICULDADES[dif].desc}</p>
+  ${sv ? `<button class="op pri" id="continua">Continuar carreira, semana ${sv.sem} (${(DIFICULDADES[sv.dif] || DIFICULDADES.varzea).nome})</button>` : ''}<button class="op ${sv ? '' : 'pri'}" id="carreira">Começar carreira${sv ? ' do zero' : ''}</button><button class="op" id="vai">Jogar partida avulsa, 10 lances</button>
   <div class="papel"><p><b>Corra para ver de lado.</b> Longe, atrás ou com gente na frente, você só enxerga poeira.</p><p><b>Marque e dê o cartão certo.</b> Cada decisão mexe nos quatro atributos.</p><p><b>O VAR é o Cleitinho.</b> O celular dele vive com uns 3% de bateria: cada consulta gasta 1% e um minuto de jogo.</p><p><b>Guarde as paralisações na cabeça.</b> No fim, o acréscimo é com você.</p><p><b>Na carreira,</b> são seis semanas: reputação sobe de campeonato, dinheiro paga aluguel e saúde mental não tem reembolso.</p></div>
   <label class="chk"><input type="checkbox" id="calma" ${semTempo ? 'checked' : ''}> Jogar sem cronômetro nas decisões</label>
   <p class="mini">Finais descobertos: ${f.length} de 6${f.length ? ' (' + f.map(k => FINAIS[k]?.nome).filter(Boolean).join(', ') + ')' : ''}.</p>`,
-  { '#vai': () => { som('apito'); S = novo(); preparaJogo(); chamada(); }, '#carreira': () => { som('apito'); S = novaCarreira(); convoca(); }, '#continua': () => { som('apito'); S = sv; retoma(); } });
+  { '[data-d]': b => { dif = b.dataset.d; guarda.poe('var-dificuldade', dif); som('clique'); painel.querySelectorAll('[data-d]').forEach(x => x.setAttribute('aria-pressed', x === b)); $('#difdesc').textContent = DIFICULDADES[dif].desc; }, '#vai': () => { som('apito'); S = novo(); preparaJogo(); chamada(); }, '#carreira': () => { som('apito'); S = novaCarreira(); convoca(); }, '#continua': () => { som('apito'); S = sv; retoma(); } });
   $('#calma').addEventListener('change', e => { semTempo = e.target.checked; guarda.poe('var-sem-tempo', semTempo); });
 }
 function chamada() {
@@ -178,7 +181,7 @@ const fuga = () => S.men < 30 ? '<button class="op fuga" data-fuga>Largar o apit
 function decide() {
   const L = lance(); t = L.dur; setaFase('decisao'); usouVar = false; marca = null; cartao = 'nenhum'; pausado = false;
   som(L.som || 'apito'); if (!calmo) { $('#campo').classList.remove('tremor'); void $('#campo').offsetWidth; $('#campo').classList.add('tremor'); }
-  prazo = resta = (14 + S.men * .16) * (1 - S.nivel * .07);
+  prazo = resta = (14 + S.men * .16) * (1 - S.nivel * .07) * D().tempo;
   if (L.acrescimo) return acrescimo(L);
   const risco = riscada(L.opcoes || L.marcas);
   if (L.evento) return show(`${barra()}<h2>${L.titulo}</h2><p>${L.fala}</p>${L.opcoes.map((o, i) => o === risco ? '' : `<button class="op" data-o="${i}" ${o.bateria && S.bat < 1 ? 'disabled' : ''}>${o.rot}${o.bateria && S.bat < 1 ? ' (sem bateria)' : ''}</button>`).join('')}${fuga()}`, { '[data-o]': b => opcao(L, L.opcoes[b.dataset.o]), '[data-fuga]': foge });
@@ -268,11 +271,11 @@ function acrescimo(L) {
 function foge() { prazo = 0; S.log.push({ min: lance().min, n: lance().titulo, d: 'Fugiu', ok: 0 }); final('sumiu'); }
 function final(k) {
   let extra = '';
-  if (!k && S.carreira) k = S.int < 20 || S.rep < 15 ? 'banido' : S.int < 42 ? 'corrupto' : S.maxNivel === 3 && S.rep >= 60 ? 'internacional' : S.aut < 42 ? 'comentarista' : 'varzea';
+  if (!k && S.carreira) k = S.int < 20 || S.rep < 15 ? 'banido' : S.int < 42 ? 'corrupto' : S.maxNivel === 3 && S.rep >= 70 ? 'internacional' : S.aut < 42 ? 'comentarista' : 'varzea';
   if (!k) {
     if (S.flags.suborno) { if (S.a > S.b) { S.int = Math.max(0, S.int - 10); extra = 'O presidente do Poeirão mandou outra sacola. Mais pesada.'; } else { S.men = Math.max(0, S.men - 8); extra = 'O presidente do Poeirão quer a cesta básica de volta. Com o café.'; } }
     if (S.flags.relatou) extra = 'Seu relato na súmula abriu uma investigação contra o presidente do Poeirão.';
-    k = S.men <= 0 ? 'sumiu' : S.rep < 22 || S.int < 12 ? 'banido' : S.int < 42 ? 'corrupto' : S.rep >= 68 && S.aut >= 58 ? 'internacional' : S.aut < 40 ? 'comentarista' : 'varzea';
+    k = S.men <= 0 ? 'sumiu' : S.rep < 22 || S.int < 12 ? 'banido' : S.int < 42 ? 'corrupto' : S.rep >= 75 && S.aut >= 58 ? 'internacional' : S.aut < 40 ? 'comentarista' : 'varzea';
   }
   if (S.carreira) { S.jogos.length < S.sem && S.log.length && S.jogos.push(resumo()); guarda.poe('var-carreira', null); }
   setaFase('final'); bando = null; blecaute = k === 'sumiu'; checkpoint = null; atualiza(); som(k === 'internacional' ? 'gol' : 'vaia');
@@ -286,7 +289,7 @@ function final(k) {
 const guardaCarreira = passo => { S.passo = passo; checkpoint = structuredClone(S); guarda.poe('var-carreira', checkpoint); };
 function retoma() { const p = { convoca, recado, loja, chamada }[S.passo] || convoca; if (S.lista.length) preparaJogo(); p(); }
 const folga = () => { setaFase('folga'); $('#logo').hidden = true; $('#barras').hidden = false; $('#placar').hidden = true; bando = null; blecaute = false; atualiza(); };
-const custo = n => ALUGUEL + n * 50;
+const custo = n => Math.round((ALUGUEL + n * 50) * D().custo / 5) * 5;
 const grana = () => `<p class="grana"><span>Semana ${S.sem} de ${SEMANAS}</span><b>${reais(S.din)}</b></p>`;
 const resumo = () => ({ a: S.a, b: S.b, t: [...S.times], n: S.nivel, ok: S.log.filter(l => l.ok === 2).length, de: S.lista.length });
 const historico = () => `<div class="papel"><h3>Sua carreira</h3><ul class="conta">${S.jogos.map(j => `<li><span>${j.t[0]} ${j.a} x ${j.b} ${j.t[1]}<br><span class="mini">${NIVEIS[j.n].nome}</span></span><b>${j.ok} de ${j.de}</b></li>`).join('')}<li><span>No bolso</span><b>${reais(S.din)}</b></li></ul></div>`;
@@ -294,10 +297,10 @@ function convoca() {
   if (S.preparada !== S.sem) { // sorteia a partida da semana uma única vez
     const N = NIVEIS[S.nivel]; S.times = [sorteia(N.frio)[0], sorteia(N.quente)[0]];
     S.lista = [...S.monte.splice(0, 3).sort((a, b) => CENAS[a[0]].min - CENAS[b[0]].min), [ULTIMO, 0]];
-    Object.assign(S, { i: 0, a: 0, b: 0, par: 0, log: [], preparada: S.sem, bat: 2 + (tem('bateria') ? 1 : 0) + (S.flags.cleitinho ? 1 : 0) });
+    Object.assign(S, { i: 0, a: 0, b: 0, par: 0, log: [], preparada: S.sem, bat: 2 + D().bat + (tem('bateria') ? 1 : 0) + (S.flags.cleitinho ? 1 : 0) });
   }
   preparaJogo(); folga(); guardaCarreira('convoca'); const N = NIVEIS[S.nivel];
-  show(`${grana()}<h2>Você foi escalado</h2><div class="papel"><h3>${S.times[0]} x ${S.times[1]}</h3><p>${N.nome}, no ${N.local.replace(/^Arena/, 'gramado da Arena')}. ${N.texto}</p><p>Cachê de ${reais(N.cache)}, mais R$ 15 por decisão certa.</p></div>
+  show(`${grana()}<h2>Você foi escalado</h2><div class="papel"><h3>${S.times[0]} x ${S.times[1]}</h3><p>${N.nome}, no ${N.local.replace(/^Arena/, 'gramado da Arena')}. ${N.texto}</p><p>Cachê de ${reais(N.cache)}, mais R$ 15 por decisão certa. Dificuldade: ${D().nome}.</p></div>
   <button class="op pri" id="ir">Ir para o jogo</button>
   <ul class="escada">${NIVEIS.map((n, i) => `<li data-e="${i === S.nivel ? 'aqui' : i < S.nivel ? 'passou' : ''}"><span>${n.nome}</span><span>${n.rep ? 'reputação ' + n.rep : 'aberto'}</span></li>`).reverse().join('')}</ul>
   ${S.sem === 1 ? '<p class="mini">Na várzea os mesmos jogadores defendem todos os times. Não estranhe rever o Tonhão.</p>' : ''}`, { '#ir': () => { som('apito'); chamada(); } });
@@ -305,7 +308,7 @@ function convoca() {
 function fimDeJogo() {
   const N = NIVEIS[S.nivel], r = resumo(), bonus = r.ok * 15, antes = S.nivel; let extra = '';
   S.jogos.push(r); S.maxNivel = Math.max(S.maxNivel, S.nivel); S.din += N.cache + bonus - custo(S.nivel);
-  const peso = 5 + S.nivel * 4; S.men = Math.max(0, S.men - peso);
+  const peso = Math.round((5 + S.nivel * 4) * D().perda); S.men = Math.max(0, S.men - peso);
   if (S.flags.suborno) { if (S.a > S.b) { S.din += 150; muda([0, 0, -8, 0]); extra = `O presidente do ${S.times[0]} deixou mais R$ 150 na sua caixa de correio.`; } else { muda([0, 0, 0, -8]); extra = `O presidente do ${S.times[0]} perdeu e sabe onde você mora.`; } S.flags.suborno = 0; }
   const divida = S.din < 0; if (divida) { S.din = 0; muda([0, 0, 0, -14]); }
   if (S.men <= 0) return final('sumiu'); if (S.rep <= 0 || S.int <= 0) return final('banido');

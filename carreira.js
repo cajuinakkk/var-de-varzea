@@ -1,4 +1,12 @@
 /* Modo carreira: números, times, campeonatos, loja e recados. Só dados. */
+/* Dificuldade: multiplicadores. tempo = relógio da decisão, visao = facilidade de enxergar,
+   perda/ganho = efeito nos atributos, custo = contas da semana, bat = consultas a mais ou a menos no VAR,
+   dica = se o medidor diz o que corrigir. A carreira guarda a dificuldade em que começou. */
+const DIFICULDADES = {
+  pelada: { nome: 'Pelada', desc: 'Mais tempo, visão generosa e um VAR extra. Errar dói menos.', tempo: 1.5, visao: 1.2, perda: .7, ganho: 1.08, custo: .75, bat: 1, dica: 1 },
+  varzea: { nome: 'Várzea', desc: 'Do jeito que a liga mandou.', tempo: 1, visao: 1, perda: 1.12, ganho: .92, custo: 1, bat: 0, dica: 1 },
+  classico: { nome: 'Clássico', desc: 'Relógio curto, um VAR a menos, contas mais caras. O medidor não diz o que há de errado com a sua posição.', tempo: .65, visao: .87, perda: 1.2, ganho: .92, custo: 1.2, bat: -1, dica: 0 }
+};
 const SEMANAS = 6, ALUGUEL = 110;
 // camisa, calção, sombra, detalhe, cor do texto no placar. frio = joga como time A, quente = time B
 const TIMES = {
@@ -13,8 +21,8 @@ const TIMES = {
 const NIVEIS = [
   { nome: 'Torneio do Bairro', local: 'Terrão da Dona Neide', rep: 0, cache: 90, frio: ['Poeirão', 'Tijolinho'], quente: ['Baixada', 'Botecão'], texto: 'Paga em dinheiro vivo, parte dele em moeda.' },
   { nome: 'Campeonato Municipal', local: 'Campo da Prefeitura', rep: 40, cache: 170, frio: ['Trilho', 'Ferrolho'], quente: ['Morro Alto', 'Canavial'], texto: 'Tem grama em alguns lugares e vereador em todos.' },
-  { nome: 'Estadual, Série C', local: 'Estádio Olavão', rep: 57, cache: 300, frio: ['Intervila', 'Rodoviário'], quente: ['Usineiro', 'Garimpo'], texto: 'Transmissão pelo rádio. Agora erram o seu nome ao vivo.' },
-  { nome: 'Copa Internacional', local: 'Arena Atlântica', rep: 72, cache: 600, frio: ['Ultramar'], quente: ['Fronteira'], texto: 'O mundo inteiro assiste. O Cleitinho foi de ônibus.' }
+  { nome: 'Estadual, Série C', local: 'Estádio Olavão', rep: 58, cache: 300, frio: ['Intervila', 'Rodoviário'], quente: ['Usineiro', 'Garimpo'], texto: 'Transmissão pelo rádio. Agora erram o seu nome ao vivo.' },
+  { nome: 'Copa Internacional', local: 'Arena Atlântica', rep: 76, cache: 600, frio: ['Ultramar'], quente: ['Fronteira'], texto: 'O mundo inteiro assiste. O Cleitinho foi de ônibus.' }
 ];
 const LOJA = [
   { id: 'cafe', nome: 'Noite de sono', preco: 50, desc: 'Celular desligado, porta trancada. Saúde mental +20.', sempre: 1 },
