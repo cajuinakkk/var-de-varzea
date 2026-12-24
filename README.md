@@ -17,6 +17,7 @@ Abra `index.html` no navegador. Não há instalação nem etapa de build.
 |---|---|
 | `lances.js` | Os 10 lances da partida avulsa e os textos dos finais |
 | `lances-extra.js` | Lances da carreira e versões alternativas (`VARIANTES`) |
+| `lances-mais.js` | Segunda leva de lances e versões da carreira |
 | `carreira.js` | Dificuldades, times, campeonatos, loja e recados |
 | `campo.js` | Desenho do campo, bonecos, torcida e luz |
 | `jogo.js` | Regras, telas, som e salvamento |

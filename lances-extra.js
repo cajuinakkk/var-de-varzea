@@ -26,7 +26,7 @@ const NOVOS = [
 {
   min: 15, titulo: 'Escanteio na confusão',
   chamada: 'Escanteio para o Poeirão. Na pequena área cabem seis pessoas. Tem catorze.',
-  dur: 5, T: 4, ref: [33, 20], foco: ['gabiru', 'goleirob'], eixo: [1, .2],
+  dur: 5, T: 4, ref: [25, 21], foco: ['gabiru', 'goleirob'], eixo: [1, .2],
   atores: [
     { id: 'gabiru', time: 'A', k: [[0, 35, 12], [3.4, 40.4, 13.4, 'corre'], [4, 41.6, 13.7, 'puxa'], [5, 42, 13.4, 'bracos']] },
     { id: 'goleirob', time: 'G', k: [[0, 43, 14, 'para'], [3.7, 42.9, 14, 'bracos'], [4.1, 43.4, 14.6, 'cai'], [5, 43.4, 14.8, 'cai']] },
@@ -47,7 +47,7 @@ const NOVOS = [
 {
   min: 21, titulo: 'Disputa pelo alto',
   chamada: 'Chutão para cima. Marcão e o pivô brigaram no churrasco de ontem e agora vão subir na mesma bola.',
-  dur: 5, T: 4, ref: [13, 9], foco: ['pivo', 'marcao'], eixo: [1, -.2],
+  dur: 5, T: 4, ref: [8, 21], foco: ['pivo', 'marcao'], eixo: [1, -.2],
   atores: [
     { id: 'pivo', time: 'B', k: [[0, 30, 17], [3.5, 25.2, 14.4, 'corre'], [4, 25, 14.2, 'mao'], [5, 25.6, 14, 'para']] },
     { id: 'marcao', time: 'A', k: [[0, 14, 12], [3.6, 22.4, 14.8, 'corre'], [4.05, 22.7, 14.8, 'bracos'], [4.3, 21.8, 15.2, 'cai'], [5, 21.6, 15.2, 'cai']] },

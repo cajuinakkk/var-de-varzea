@@ -11,7 +11,7 @@ const Campo = (() => {
   const ROUPA = {
     A: TIMES['Poeirão'], B: TIMES['Baixada'], J: ['#17151a', '#17151a', '#3f3a44'],
     G: ['#ef6fb0', '#17151a', '#b23d7c'], L: ['#17151a', '#17151a', '#3f3a44'], P: ['#f7f4ea', '#6a4a34', '#cdbf9f'],
-    T: ['#d9281e', '#3b3b46', '#8f150e']
+    T: ['#d9281e', '#3b3b46', '#8f150e'], M: ['#ff8a2b', '#1b3f9c', '#c9601a']
   };
   let cache = {};
   const times = (a, b) => { ROUPA.A = TIMES[a]; ROUPA.B = TIMES[b]; cache = {}; };

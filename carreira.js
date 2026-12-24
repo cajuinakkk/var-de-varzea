@@ -4,7 +4,7 @@
    dica = se o medidor diz o que corrigir. A carreira guarda a dificuldade em que começou. */
 const DIFICULDADES = {
   pelada: { nome: 'Pelada', desc: 'Mais tempo, visão generosa e um VAR extra. Errar dói menos.', tempo: 1.5, visao: 1.2, perda: .7, ganho: 1.08, custo: .75, bat: 1, dica: 1 },
-  varzea: { nome: 'Várzea', desc: 'Do jeito que a liga mandou.', tempo: 1, visao: 1, perda: 1.12, ganho: .92, custo: 1, bat: 0, dica: 1 },
+  varzea: { nome: 'Várzea', desc: 'Do jeito que a liga mandou.', tempo: 1, visao: 1, perda: 1.08, ganho: .94, custo: 1, bat: 0, dica: 1 },
   classico: { nome: 'Clássico', desc: 'Relógio curto, um VAR a menos, contas mais caras. O medidor não diz o que há de errado com a sua posição.', tempo: .65, visao: .87, perda: 1.2, ganho: .92, custo: 1.2, bat: -1, dica: 0 }
 };
 const SEMANAS = 6, ALUGUEL = 110;

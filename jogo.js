@@ -2,17 +2,27 @@
 {
 const $ = s => document.querySelector(s), app = $('#app'), painel = $('#painel'), tela = $('#tela'), ctx = tela.getContext('2d');
 const ATR = [['rep', 'Reputação'], ['aut', 'Autoridade'], ['int', 'Integridade'], ['men', 'Saúde mental']];
-const NOMES = { juninho: 'Juninho', tonhao: 'Tonhão', marcao: 'Marcão', gabiru: 'Gabirú', biluga: 'Biluga', muralha: 'Zé Muralha', presidente: 'Presidente', valdir: 'Seu Valdir', cachorro: 'Zidane', bandeira: 'Edmilson', pivo: 'Pivô', ala: 'Ala', goleiroa: 'Paredão', goleirob: 'Cabeção', titular: 'Juiz titular', kombi: 'Carro do ovo' };
+const NOMES = { juninho: 'Juninho', tonhao: 'Tonhão', marcao: 'Marcão', gabiru: 'Gabirú', biluga: 'Biluga', muralha: 'Zé Muralha', presidente: 'Presidente', valdir: 'Seu Valdir', cachorro: 'Zidane', bandeira: 'Edmilson', pivo: 'Pivô', ala: 'Ala', goleiroa: 'Paredão', goleirob: 'Cabeção', titular: 'Juiz titular', kombi: 'Carro do ovo', gandula: 'Gandula' };
 const calmo = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const guarda = { le(k, p) { try { return JSON.parse(localStorage.getItem(k)) ?? p; } catch { return p; } }, poe(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 
 /* cada cena é [título, versão]; a versão 1 usa VARIANTES */
-const CENAS = {}; [...LANCES, ...NOVOS].forEach(l => CENAS[l.titulo] = l);
+const CENAS = {}; [...LANCES, ...NOVOS, ...MAIS].forEach(l => CENAS[l.titulo] = l);
 const ULTIMO = LANCES[9].titulo, sorteia = l => l.map(v => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map(v => v[1]);
 const cena = t => [t, VARIANTES[t] && Math.random() < .5 ? 1 : 0];
 const base = { i: 0, a: 0, b: 0, par: 0, flags: {}, log: [], times: ['Poeirão', 'Baixada'], nivel: 0 };
+/* 18 cenas por carreira: em cada jogo, dois lances de olho e uma confusão. As que o jogador ainda não viu vêm primeiro. */
+function montaMonte() {
+  const vistos = guarda.le('var-vistos', []), pega = (ev, n) => sorteia(sorteia(Object.keys(CENAS).filter(t => t !== ULTIMO && !!CENAS[t].evento === ev)).sort((a, b) => vistos.includes(a) - vistos.includes(b)).slice(0, n));
+  const olho = pega(false, SEMANAS * 2), conf = pega(true, SEMANAS);
+  return Array.from({ length: SEMANAS }, (_, i) => [olho[i * 2], olho[i * 2 + 1], conf[i]]).flat().map(cena);
+}
+function marcaVisto(t) { // lista completa recomeça, para a próxima carreira voltar a variar
+  let v = guarda.le('var-vistos', []); if (!v.includes(t)) v.push(t);
+  if (v.length >= Object.keys(CENAS).length - 1) v = [t]; guarda.poe('var-vistos', v);
+}
 const novo = () => ({ ...structuredClone(base), dif, rep: 40, aut: 50, int: 70, men: 80, bat: 3 + DIFICULDADES[dif].bat, lista: LANCES.map(l => cena(l.titulo)) });
-const novaCarreira = () => ({ ...structuredClone(base), dif, carreira: 1, sem: 1, din: 60, itens: [], ligas: [], maxNivel: 0, jogos: [], rep: 25, aut: 40, int: 70, men: 80, bat: 3, lista: [], monte: sorteia(Object.keys(CENAS).filter(t => t !== ULTIMO)).map(cena), recados: sorteia(RECADOS.map((_, i) => i)), passo: 'convoca' });
+const novaCarreira = () => ({ ...structuredClone(base), dif, carreira: 1, sem: 1, din: 60, itens: [], ligas: [], maxNivel: 0, jogos: [], rep: 25, aut: 40, int: 70, men: 80, bat: 3, lista: [], monte: montaMonte(), recados: sorteia(RECADOS.map((_, i) => i)), passo: 'convoca' });
 let jogo = [];
 const semAcento = n => n.toLowerCase().normalize('NFD').replace(/[^a-z]/g, '');
 const nomeia = tx => tx.replace(/Poeirão/g, '\u0001').replace(/Baixada/g, '\u0002').replace(/poeirao/g, '\u0003').replace(/baixada/g, '\u0004').replace(/\u0001/g, S.times[0]).replace(/\u0002/g, S.times[1]).replace(/\u0003/g, semAcento(S.times[0])).replace(/\u0004/g, semAcento(S.times[1]));
@@ -173,7 +183,7 @@ function chamada() {
   setaFase('chamada'); $('#logo').hidden = true; $('#placar').hidden = $('#barras').hidden = false;
   t = 0; viu = 0; visao = 0; alvo = null; bando = null; blecaute = false; juiz = { x: L.ref[0], y: L.ref[1], dir: 1, anda: false }; atualiza();
   show(`<p class="mini">${S.carreira ? NIVEIS[S.nivel].nome + ', semana ' + S.sem + '. ' : ''}Lance ${S.i + 1} de ${jogo.length}</p><h2>${L.titulo}</h2><p>${L.chamada}</p>${L.modo === 'linha' ? `<div class="papel"><p>${L.dicaLinha || 'Para ver impedimento, fique na mesma linha do último zagueiro até a hora do passe.'}</p></div>` : ''}<button class="op pri" id="rola">Rolar a bola</button>`, { '#rola': () => { som('clique'); teclas.clear(); setaFase('rolando'); show(`<h2>${L.foco ? 'Corra!' : 'Fique de olho'}</h2><p>${L.foco ? (L.dicaLinha ? 'Vá até a linha de fundo.' : L.modo === 'linha' ? 'Acompanhe a linha da zaga.' : 'Chegue perto e olhe a jogada de lado.') : 'Alguma coisa vai acontecer.'}</p>`, {}); } });
-  if (S.carreira) guardaCarreira('chamada');
+  if (S.carreira) { guardaCarreira('chamada'); if (!L.acrescimo) marcaVisto(S.lista[S.i][0]); }
   $('#rola').focus({ preventScroll: true });
 }
 const barra = () => semTempo ? '' : '<div id="tempo"><i style="width:100%"></i></div>';
