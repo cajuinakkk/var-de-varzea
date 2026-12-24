@@ -172,19 +172,26 @@ cha|Andersão 1pG|Duda Doma 0cG|Bruno Pachequinho 1p|Giovane Augusto 2p|Garcês 
 bah|Ronaldão Luva 1pG|Davi Duarte 2pG|Luciano Jubá 2p|Everton Ribeirinho 1pb|Érico Pulga 2l|William Zé 1pbG
 vit|Lucas Arcanjão 1pG|Cacau 2pG|Luan Cândidato 1p|Mateuzinho Bahia 2p|Ériquinho 2p|Renêgol 2pb
 rem|Marcelo Rangéu 1pG|Marlão 2pG|Marcelim 2p|Pikachuva 2p|Vítor Bom 1p|Jajá Volta 2l
-nov|-|-|-|-|-|Robssom 2p
-crb|-|-|-|-|-|Mikael Jéquissom 2pG
-spo|-|-|-|-|Barletão 2p|Perotinho 0cG
-acg|-|-|-|-|-|Gustavo Coutim 1pG
-ope|-|-|-|Boschilinha 0c|-|-
-goi|-|-|-|-|-|Kadu Cado 2p
-juv|-|-|-|Raízinho 2p|-|Alisson Rubi 1pG
-nau|-|-|-|-|Vini Aflito 2p|-
-vil|-|-|-|-|-|Janderzão 2pG
-for|Brennão 1cG|-|-|-|Luiz Fernandim 2p|-
-ava|-|-|-|-|Tailom 2p|Avenátti 0cG
-amg|Gustavinho Luva 1pG|-|Maguinho Mago 1p|-|-|-
-bsp|-|-|-|-|Mateusinho 1p|Vendel Vendaval 2p
+nov|Jordí Muralhão 1pG|Edu Brócolis 1cG|Sanderzinho 2p|Rômulo e Remo 1cb|Bianquinho 1p|Robssom 2p
+crb|Vitor Castanho 1p|Fábio Alemanha 0lbG|Rereda 2p|Danielzito 1c|Dadá Belo Monte 2pb|Mikael Jéquissom 2pG
+spo|Tiago Coutão 1pG|Marcelo Ajuda 2pG|Felipim 2p|De Pena Leve 0cb|Barletão 2p|Perotinho 0cG
+acg|Paulo Vitório 1pG|Adriano Martelo 2pG|Guilherme Galopes 1p|Terans Terês 0c|Giovany Suado 2p|Gustavo Coutim 1pG
+ope|Vaguinerd 1cG|Miranda Lá 2pG|Mikael Doca 2p|Boschilinha 0c|Ailon Muski 2p|Caio Dantesco 1pG
+goi|Tadeu Certo 1pbG|Lucas Ribeirão 2pG|Djalma Alma 3p|Lourençol 0cb|Pedrinho Pão 1p|Kadu Cado 2p
+juv|Jandrêi 0cG|Rodrigo Sambou 2pG|Diogo Barbudo 1pb|Raízinho 2p|Fábio Limão 1p|Alisson Rubi 1pG
+nau|Muriélio 0cbG|Gustavão Ríque 2pG|Arnaldão 2p|Uênderson 2p|Vini Aflito 2p|Paulo Sérgião 2kb
+vil|Élton Leitinho 0cbG|Douglas Mentes 2pG|Will Formigão 1p|Marquinhos Gabi 1pb|André Luiz XV 2p|Janderzão 2pG
+for|João Riacho 1pG|Tomás Cardume 0cG|Kaio Ríque 2p|Rodriguindo 1p|Luiz Fernandim 2p|Miritelha 0cb
+ava|Bruno Ferradura 1pG|Reinaldo Pra Lá 2pG|João Vitrola 2p|Daniel Penhasco 1p|Jean Lucas Tá 2p|Vizeuzão 1pG
+amg|Bruno Abrigo 1pG|Rafa Barcelona 1cG|Ostchegou 0c|Gui Parede 1p|Segóvia Já 0c|Bigode Grosso 1pb
+bsp|Victor Souza Aí 1pG|Éricsson 2pG|Patrick Break 1c|Morélli 0cb|Quelvinho 2p|Rígor Gol 2pG
+cea|Ricardão Luva 1pG|Luiz Oitavo 2pG|Bráian 2p|Mélqui 1p|Luca Lá 1p|Saulo Minério 2pb
+cri|Áirton Ayrton 1cbG|Castanhão 0cbG|Marcelo Hermético 0c|Oteiro 1p|Vaguininho 2p|Iúri Tanque 2pG
+cui|João Carlão 2pG|João Basta 1pG|Igor Inocente 1p|Pepê Legal 2p|Jean Dias Úteis 2p|Fábio Gomão 2pG
+lon|Koslinsky 0cG|Iago Lincôm 2pG|Rafa Monteirão 1p|João Taverna 1p|Iago Tele 2p|Igor Baía 2pG
+pon|Vini Ferrári 1cG|Gabriel Cará 2pG|Danilo Barcelona 1cb|Élviz Presley 1pb|Davi da Hora 2p|Brandãozão 2pG
+sbe|Alex Asas 1gbG|Gemerson 3pG|Pará Pará 2p|Lucas Fernandão 1p|Pedrinho Pá 1p|Fabrício Danone 2pb
+ath|Luan Pólen 1cG|Lucas Beleza 1pG|Douglas Silvo 2p|Jota Jota 1p|Ian Lucro 2p|Max Mínimo 2pG
 boc|-|-|-|Paredón 0cb|Ascacíbar 0l|Merentião 0cb
 rvp|-|-|-|Almadinha 0c|Correinha 1p|Driblussi 0cb
 ros|-|-|-|Di Maravilha 0p|-|Copette 0cbG
